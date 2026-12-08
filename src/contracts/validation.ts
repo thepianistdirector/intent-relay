@@ -41,6 +41,9 @@ export function validateOperationContract(contract: OperationContract): Contract
   ) {
     errors.push("Contract must declare at least one non-empty permission scope");
   }
+  if (contract.requiredPreconditions.some((k) => k.trim().length === 0)) {
+    errors.push("Contract requiredPreconditions entries must be non-empty strings");
+  }
 
   if (!VALID_REVERSIBILITY.has(contract.reversibility)) {
     errors.push(`Invalid reversibility class: ${String(contract.reversibility)}`);
@@ -83,6 +86,9 @@ export function validateOperationContract(contract: OperationContract): Contract
     if (contract.reversibility !== "reversible") {
       errors.push("Read-only operations (commit.supported = false) must be marked reversible");
     }
+    if (compensate.supported) {
+      errors.push("Read-only operations (commit.supported = false) cannot declare compensate.supported = true");
+    }
     if (prepare.supported && prepare.description.trim().length === 0) {
       errors.push("Supported prepare phase must include a description");
     }
@@ -92,6 +98,17 @@ export function validateOperationContract(contract: OperationContract): Contract
     valid: errors.length === 0,
     errors,
   };
+}
+
+function findMissingPreconditions(
+  contract: OperationContract,
+  action: ProposedAction,
+): readonly string[] {
+  return contract.requiredPreconditions.filter(
+    (key) =>
+      !Object.prototype.hasOwnProperty.call(action.preconditions, key) ||
+      action.preconditions[key] === undefined,
+  );
 }
 
 export interface CreateApprovalInput {
@@ -143,6 +160,12 @@ export function createApproval(input: CreateApprovalInput): ApprovalToken {
   if (missing.length > 0) {
     throw new Error(`Cannot grant approval missing required permissions: ${missing.join(", ")}`);
   }
+  const missingPreconditions = findMissingPreconditions(input.contract, input.action);
+  if (missingPreconditions.length > 0) {
+    throw new Error(
+      `Cannot grant approval missing required preconditions: ${missingPreconditions.join(", ")}`,
+    );
+  }
 
   const digest = computeActionDigest(input.contract, input.action);
 
@@ -173,6 +196,11 @@ export interface VerifyApprovalInput {
   readonly now: string;
 }
 
+/**
+ * Verify that an approval token matches the contract and proposed action.
+ * Callers must load `approval` from a trusted relay store rather than accepting
+ * untrusted token objects directly from an agent.
+ */
 export function verifyApproval(input: VerifyApprovalInput): ApprovalVerificationResult {
   const contractCheck = validateOperationContract(input.contract);
   if (!contractCheck.valid) {
@@ -220,6 +248,16 @@ export function verifyApproval(input: VerifyApprovalInput): ApprovalVerification
       reason: "missing_permissions",
       message: `Approval lacks required permissions: ${missingPermissions.join(", ")}`,
       missingPermissions,
+    };
+  }
+
+  const missingPreconditions = findMissingPreconditions(input.contract, input.action);
+  if (missingPreconditions.length > 0) {
+    return {
+      valid: false,
+      reason: "missing_preconditions",
+      message: `Action lacks required preconditions: ${missingPreconditions.join(", ")}`,
+      missingPreconditions,
     };
   }
 

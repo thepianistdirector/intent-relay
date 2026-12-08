@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { JsonValue, OperationContract, ProposedAction } from "./types.js";
 
-function normalizeJson(value: JsonValue): JsonValue {
+function normalizeJson(value: unknown): JsonValue {
   if (value === null) {
     return null;
   }
@@ -17,9 +17,17 @@ function normalizeJson(value: JsonValue): JsonValue {
   if (Array.isArray(value)) {
     return value.map((item) => normalizeJson(item));
   }
-  const sorted: Record<string, JsonValue> = {};
-  for (const key of Object.keys(value).sort()) {
-    const entry = (value as Record<string, JsonValue | undefined>)[key];
+  if (typeof value !== "object") {
+    throw new TypeError(`Canonical JSON does not allow value of type ${typeof value}`);
+  }
+  const proto = Object.getPrototypeOf(value) as unknown;
+  if (proto !== Object.prototype && proto !== null) {
+    throw new TypeError("Canonical JSON only allows plain objects, arrays, and JSON primitives");
+  }
+  const sorted = Object.create(null) as Record<string, JsonValue>;
+  const record = value as Record<string, unknown>;
+  for (const key of Object.keys(record).sort()) {
+    const entry = record[key];
     if (entry === undefined) {
       throw new TypeError(`Canonical JSON does not allow undefined at key "${key}"`);
     }
@@ -43,6 +51,7 @@ export function computeActionDigest(
       service: contract.service,
       reversibility: contract.reversibility,
       requiredPermissions: [...new Set(contract.requiredPermissions)].sort(),
+      requiredPreconditions: [...new Set(contract.requiredPreconditions)].sort(),
     },
     action: {
       operationId: action.operationId,

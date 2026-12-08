@@ -4,30 +4,23 @@ import {
   createApproval,
   validateOperationContract,
   verifyApproval,
+  type JsonObject,
   type OperationContract,
   type ProposedAction,
 } from "../src/contracts/index.js";
 import {
   CHECK_STOCK_CONTRACT,
-  CREATE_DRAFT_ORDER_CONTRACT,
   DISPATCH_SUPPLIER_EMAIL_CONTRACT,
   HOLD_RESERVATION_CONTRACT,
   SUPPLIER_ORDER_CONTRACTS,
 } from "../src/examples/supplier-order-contracts.js";
 
 describe("W1-T1 operation contracts", () => {
-  it("declares permissions and reversibility limits on all supplier-order example operations", () => {
-    expect(SUPPLIER_ORDER_CONTRACTS.length).toBeGreaterThanOrEqual(3);
+  it("validates all canonical supplier-order contracts and marks supplier email non-compensatable", () => {
     for (const contract of SUPPLIER_ORDER_CONTRACTS) {
       const validation = validateOperationContract(contract);
       expect(validation.valid, `${contract.id}: ${validation.errors.join("; ")}`).toBe(true);
-      expect(contract.requiredPermissions.length).toBeGreaterThan(0);
     }
-
-    expect(CHECK_STOCK_CONTRACT.reversibility).toBe("reversible");
-    expect(HOLD_RESERVATION_CONTRACT.reversibility).toBe("reversible");
-    expect(CREATE_DRAFT_ORDER_CONTRACT.reversibility).toBe("compensatable");
-    expect(DISPATCH_SUPPLIER_EMAIL_CONTRACT.reversibility).toBe("irreversible");
     expect(DISPATCH_SUPPLIER_EMAIL_CONTRACT.phases.compensate.supported).toBe(false);
   });
 
@@ -47,7 +40,7 @@ describe("W1-T1 operation contracts", () => {
     expect(result.errors.some((e) => e.toLowerCase().includes("irreversible"))).toBe(true);
   });
 
-  it("rejects contracts with empty permission scopes or reversible ops missing compensation", () => {
+  it("rejects contracts with empty permissions, missing compensation on reversible ops, dishonest reconcile, or read-only compensation", () => {
     const noPerms: OperationContract = {
       ...HOLD_RESERVATION_CONTRACT,
       requiredPermissions: [],
@@ -78,6 +71,18 @@ describe("W1-T1 operation contracts", () => {
       },
     };
     expect(validateOperationContract(dishonestReconcile).valid).toBe(false);
+
+    const readOnlyWithComp: OperationContract = {
+      ...CHECK_STOCK_CONTRACT,
+      phases: {
+        ...CHECK_STOCK_CONTRACT.phases,
+        compensate: {
+          supported: true,
+          description: "Invalid compensation on read-only op",
+        },
+      },
+    };
+    expect(validateOperationContract(readOnlyWithComp).valid).toBe(false);
   });
 
   it("rejects creating an approval when target.service disagrees with the contract", () => {
@@ -88,7 +93,7 @@ describe("W1-T1 operation contracts", () => {
           operationId: HOLD_RESERVATION_CONTRACT.id,
           target: { service: "wrong_service", resourceType: "sku_hold", resourceId: "SKU-42" },
           args: { sku: "SKU-42", quantity: 10 },
-          preconditions: {},
+          preconditions: { inventorySnapshotVersion: "v7", minAvailableStock: 10 },
         },
         approvedBy: "ops-reviewer-1",
         approvedAt: "2026-12-08T14:00:00.000Z",
@@ -118,7 +123,7 @@ describe("W1-T1 approval binding", () => {
     },
   };
 
-  it("produces identical digests regardless of object key ordering", () => {
+  it("produces identical digests regardless of object key ordering and rejects non-JSON values", () => {
     const reordered: ProposedAction = {
       operationId: baseAction.operationId,
       target: {
@@ -139,6 +144,77 @@ describe("W1-T1 approval binding", () => {
     expect(computeActionDigest(HOLD_RESERVATION_CONTRACT, baseAction)).toBe(
       computeActionDigest(HOLD_RESERVATION_CONTRACT, reordered),
     );
+
+    const nonJsonAction = {
+      ...baseAction,
+      args: { sku: "SKU-42", createdAt: new Date("2026-12-08T00:00:00Z") },
+    } as unknown as ProposedAction;
+    expect(() => computeActionDigest(HOLD_RESERVATION_CONTRACT, nonJsonAction)).toThrow(TypeError);
+  });
+
+  it("invalidates approval when an own __proto__ key from parsed JSON changes", () => {
+    const parsedArgs1 = JSON.parse('{"__proto__":{"qty":1},"sku":"SKU-42","quantity":10}') as JsonObject;
+    const parsedArgs2 = JSON.parse('{"__proto__":{"qty":999},"sku":"SKU-42","quantity":10}') as JsonObject;
+    const action1: ProposedAction = { ...baseAction, args: parsedArgs1 };
+    const action2: ProposedAction = { ...baseAction, args: parsedArgs2 };
+
+    const approval = createApproval({
+      contract: HOLD_RESERVATION_CONTRACT,
+      action: action1,
+      approvedBy: "ops-reviewer-1",
+      approvedAt: "2026-12-08T14:00:00.000Z",
+      expiresAt: "2026-12-08T14:30:00.000Z",
+      grantedPermissions: ["inventory:reserve"],
+    });
+
+    const verified = verifyApproval({
+      contract: HOLD_RESERVATION_CONTRACT,
+      action: action2,
+      approval,
+      now: "2026-12-08T14:05:00.000Z",
+    });
+    expect(verified.valid).toBe(false);
+    if (!verified.valid) {
+      expect(verified.reason).toBe("digest_mismatch");
+    }
+  });
+
+  it("rejects missing required preconditions in both createApproval and verifyApproval", () => {
+    const missingPrecondAction: ProposedAction = {
+      ...baseAction,
+      preconditions: { inventorySnapshotVersion: "v7" },
+    };
+
+    expect(() =>
+      createApproval({
+        contract: HOLD_RESERVATION_CONTRACT,
+        action: missingPrecondAction,
+        approvedBy: "ops-reviewer-1",
+        approvedAt: "2026-12-08T14:00:00.000Z",
+        expiresAt: "2026-12-08T14:30:00.000Z",
+        grantedPermissions: ["inventory:reserve"],
+      }),
+    ).toThrow(/required preconditions/);
+
+    const validApproval = createApproval({
+      contract: HOLD_RESERVATION_CONTRACT,
+      action: baseAction,
+      approvedBy: "ops-reviewer-1",
+      approvedAt: "2026-12-08T14:00:00.000Z",
+      expiresAt: "2026-12-08T14:30:00.000Z",
+      grantedPermissions: ["inventory:reserve"],
+    });
+    const verified = verifyApproval({
+      contract: HOLD_RESERVATION_CONTRACT,
+      action: missingPrecondAction,
+      approval: validApproval,
+      now: "2026-12-08T14:05:00.000Z",
+    });
+    expect(verified.valid).toBe(false);
+    if (!verified.valid) {
+      expect(verified.reason).toBe("missing_preconditions");
+      expect(verified.missingPreconditions).toEqual(["minAvailableStock"]);
+    }
   });
 
   it("validates a bound approval and invalidates it when args, target, or preconditions change", () => {

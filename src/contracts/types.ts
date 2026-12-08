@@ -30,6 +30,7 @@ export interface OperationContract {
   readonly service: string;
   readonly description: string;
   readonly requiredPermissions: readonly string[];
+  readonly requiredPreconditions: readonly string[];
   readonly reversibility: ReversibilityClass;
   readonly idempotency: IdempotencySupport;
   readonly phases: OperationPhases;
@@ -81,6 +82,7 @@ export type ApprovalRejectionReason =
   | "invalid_timestamp"
   | "approval_expired"
   | "missing_permissions"
+  | "missing_preconditions"
   | "digest_mismatch";
 
 export type ApprovalVerificationResult =
@@ -95,4 +97,5 @@ export type ApprovalVerificationResult =
       readonly expectedDigest?: string;
       readonly actualDigest?: string;
       readonly missingPermissions?: readonly string[];
+      readonly missingPreconditions?: readonly string[];
     };

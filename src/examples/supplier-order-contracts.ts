@@ -6,6 +6,7 @@ export const CHECK_STOCK_CONTRACT: OperationContract = {
   service: "inventory",
   description: "Read current available stock and snapshot version for a SKU at a warehouse.",
   requiredPermissions: ["inventory:read"],
+  requiredPreconditions: [],
   reversibility: "reversible",
   idempotency: "naturally_idempotent",
   phases: {
@@ -40,6 +41,7 @@ export const HOLD_RESERVATION_CONTRACT: OperationContract = {
   service: "reservation",
   description: "Place a temporary unit hold against warehouse inventory using a provider idempotency key.",
   requiredPermissions: ["inventory:reserve"],
+  requiredPreconditions: ["inventorySnapshotVersion", "minAvailableStock"],
   reversibility: "reversible",
   idempotency: "provider_key",
   phases: {
@@ -75,6 +77,7 @@ export const CREATE_DRAFT_ORDER_CONTRACT: OperationContract = {
   service: "draft_order",
   description: "Create a supplier draft purchase order referencing a confirmed inventory reservation.",
   requiredPermissions: ["orders:draft:write"],
+  requiredPreconditions: ["reservationId"],
   reversibility: "compensatable",
   idempotency: "provider_key",
   phases: {
@@ -110,6 +113,7 @@ export const DISPATCH_SUPPLIER_EMAIL_CONTRACT: OperationContract = {
   service: "notifications",
   description: "Send an external purchase-order notification email to a supplier contact.",
   requiredPermissions: ["supplier:notify:send"],
+  requiredPreconditions: ["draftOrderId"],
   reversibility: "irreversible",
   idempotency: "none",
   phases: {
