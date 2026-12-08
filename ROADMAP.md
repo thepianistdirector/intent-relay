@@ -1,96 +1,71 @@
 # Intent Relay Roadmap
 
-## Purpose: What Changes for the World
+## What changes for the people who use it
 
-Today, every team putting AI agents near real software faces a broken binary choice: **lock agents inside read-only toys that cannot finish real work, or hand them live API keys and hope they never double-charge a customer, corrupt an ERP order, or crash halfway through a five-tool chain.** When the third API call times out after mutating external state, prompts cannot prove what happened, rollbacks are a lie, and operators end up cleaning corrupted records by hand at 2 a.m.
+Teams that let AI agents act on real systems today choose between agents that cannot finish real work and agents that can double-charge a customer, corrupt an order or stop halfway through a five-step job with nobody able to say what happened. **Intent Relay ends blind agent writes and silent half-finished jobs.** A person sees and approves the exact change; the approval breaks if the agent alters anything; after a crash or lost reply the provider is checked before any retry, and a person decides when the outcome stays unknown; and failures are undone honestly or handed to a person with clear steps.
 
-**Intent Relay exists to end blind agent writes and silent partial failures.**
+Owner decisions behind this roadmap: `2026-12-08-intent-relay-intent-relay-north-star-e6b079`, `2026-12-08-intent-relay-intent-relay-ambition-104ec6`, `2026-12-08-intent-relay-intent-relay-audience-18e464`, `2026-12-08-intent-relay-intent-relay-first-release-b92d7e`, `2026-12-08-intent-relay-intent-relay-out-of-scope-d14daa`.
 
-## 12-Month Vision (Ambitious & Concrete)
+**Who it is for:** developers and operations teams running AI agents (MCP or tool calling) against real business apps, and the people who approve what those agents do. **Contributors** bring operation contracts, failure scenarios, connector test traps, undo recipes and console pieces.
 
-In 12 months, **Intent Relay becomes the open-source transaction, approval, and recovery plane for the agentic internet** (`owner: 2026-12-08-intent-relay-intent-relay-north-star-e6b079`, `2026-12-08-intent-relay-intent-relay-ambition-104ec6`):
-
-1. **Drop-In Execution & Contract Layer (TypeScript SDK + MCP/HTTP Relay Proxy):** Any engineering or ops team can wrap an MCP server or HTTP API in under 30 minutes with declarative effect contracts (JSON Schema + TypeScript) declaring exact permissions, preconditions, idempotency, reconciliation queries, and honest reversibility limits (`reversible`, `compensatable`, `irreversible`).
-2. **Self-Hosted Human Approval Console & Incident Control Plane (Web UI + API):** A single-container self-hosted service where operators inspect live, cryptographically bound Change Plans across Stripe, GitHub, Jira/Linear, ERPs, and internal APIs before a single mutation runs. If the agent, model, or upstream state shifts even one quantity, target ID, or precondition after approval, execution **fails closed** with an exact field-level diff.
-3. **Crash-Proof Durable Execution & Honest Recovery:** Every step transition persists atomically. Ambiguous timeouts automatically reconcile against real provider truth instead of silently retrying or falsely claiming success; downstream failures trigger bounded reverse-order compensation for reversible/compensatable steps; uncompensatable or irreversible partial failures produce actionable, one-click operator incident runbooks instead of corrupted state.
-4. **An Open Recovery Commons:** 25–50+ community-maintained, conformance-certified connector contracts and partial-failure recipes continuously tested against adversarial "dishonest connector" fault harnesses — making Intent Relay the default reliability layer across MCP clients and agent frameworks.
-
-### What Has to Be True to Hit This Target
-
-- **Enforcement lives at the execution boundary, never in prompts:** No LLM can widen an operation's declared scope, skip approval binding, or mark an irreversible action as rolled back.
-- **Wrapping a real tool must stay fast and testable:** Authoring a new connector contract and running the conformance kit against synthetic fault fixtures must take under 30 minutes.
-- **Zero credential pooling:** Self-hosted deployment preserves strict per-tenant credential ownership and redacts secrets from every preview, log, and audit export.
-- **Radical honesty over marketing magic:** Every provider limitation is modeled explicitly in code so operators can trust what the console claims happened.
-
-## Target Users & Contributors
-
-- **Primary Users:** Developers and operations/infrastructure teams deploying MCP or tool-calling agents across multi-application workflows (`owner: 2026-12-08-intent-relay-intent-relay-audience-18e464`).
-- **Contributors:** Engineers, SREs, and connector maintainers contributing operation contracts, partial-failure fixtures, conformance traps, compensation recipes, and self-hosted approval UI components.
-
-## Explicit Anti-Goals
-
-Intent Relay will **never** promise (`owner: 2026-12-08-intent-relay-intent-relay-out-of-scope-d14daa`):
-
-- Universal automatic rollback across external systems that lack a shared transaction manager.
-- Fake "exactly-once" execution inferred from local request IDs without provider proof.
-- Shared credential pooling across tenants or automatic production writes by default.
-
-We explicitly leave the door open to a full self-hosted web console and dedicated durable orchestrator as adoption grows.
+**Where we are (December 2026):** the contract and approval layer is merged (PR #14). Everything below it — runner, recovery, MCP guard, connectors, console — is planned here and published as quests.
 
 ---
 
-## 12-Month Quarterly Arc & Milestones
+## Next 3 months (December 2026 – early March 2027)
 
-Each milestone advances only when its observable outcomes pass reproducible tests in CI.
+Seven waves of one to two weeks. Each quest is small enough for one focused session or one agent run (size S or M), lists the quests it depends on, and is mirrored on [Tanduna](https://tanduna.com/projects/intent-relay), in [tanduna/quests.json](tanduna/quests.json) and as GitHub issues.
 
-### Q1 (Months 1–3) — `v0.1` Core Protocol, Synthetic Truth & Durable Recovery (`W1`–`W3`)
+### Month 1 — learn how things break
 
-**What ships:** TypeScript contract SDK, SHA-256 canonical approval binding, machine-readable partial-failure scenario pack, fault-injectable synthetic `inventory -> reservation -> draft order` services, human-readable change previews, file-backed durable execution & reconciliation loop, bounded reverse-order compensation, and a runnable CLI showcase (`owner: 2026-12-08-intent-relay-intent-relay-first-release-b92d7e`).
+We write down every common way a multi-app job fails, then build a practice world that fails on command, so every later feature is tested against the same truth without real accounts.
 
-**What a user can do:** Run an entire multi-service agent workflow locally, inject mid-flight crashes and lost-response timeouts, watch stale approvals fail closed on a single mutated field, watch ambiguous commits reconcile without duplicating effects, and watch failed draft orders cleanly release held reservations while refusing to pretend an external supplier email was rolled back.
+- **Wave 1 · Write down how multi-app jobs fail (Dec 9–15).** Done when every common failure is checked test data. Quests: IR-Q11 scenario format and loader; IR-Q12 timeout before send; IR-Q13 provider committed but reply lost; IR-Q14 duplicate delivery; IR-Q15 world changed after approval; IR-Q16 email sent, then a later step failed; IR-Q02 half-applied batch, then rate-limited; IR-Q17 one command to check every contract and scenario.
+- **Wave 2 · A practice world you can break on purpose (Dec 16–29).** Done when a fake supplier system runs locally and fails on command. Quests: IR-Q18 inventory; IR-Q19 reservations with idempotency keys; IR-Q20 voidable draft orders; IR-Q21 an email service that cannot unsend; IR-Q22 switchable failures; IR-Q03 repeatable slow replies and timeouts; IR-Q23 scenarios drive the fake services.
 
-- **M0 — Contributor-Ready Baseline (Complete):** Governance, ambitious roadmap, `AGPL-3.0` license verification, GitHub Actions CI (`ubuntu-latest`), and 10 contributor quests (`tanduna/quests.json` + GitHub issues `#3`–`#12`).
-- **W1 — Describe the Effects Before the Calls (`W1-T1`, `W1-T2`):**
-  - *Status:* `W1-T1` done (PR #14: strict TypeScript workspace, operation contracts, canonical SHA-256 approval binding); `W1-T2` next.
-  - *Observable outcome:* Core supplier-order operations (3+ canonical operations) declare permissions, phases (`read`/`prepare`/`commit`/`reconcile`/`compensate`), and reversibility limits; approvals bind cryptographically to canonical arguments/preconditions and fail verification on any change; partial-failure scenario pack specifies known/unknown state and mandates reconciliation on ambiguous timeouts.
-- **W2 — A Synthetic Workflow With Real Semantics (`W2-T1`, `W2-T2`):**
-  - *Observable outcome:* Synthetic inventory, reservation, and draft-order services execute end-to-end and inject controllable pre-apply and post-apply failures; human-readable previews surface affected records, scopes, and approval digests, invalidating prior approvals when quantity, target, or preconditions drift.
-- **W3 — Execution That Admits Uncertainty (`W3-T1`, `W3-T2`):**
-  - *Observable outcome:* Atomic disk persistence survives simulated process crashes; ambiguous timeouts reconcile against provider state without duplicating idempotent writes; bounded compensation releases held reservations on downstream failure while explicitly refusing to mark irreversible steps as rolled back.
+### Month 2 — preview, run and undo honestly
 
-### Q2 (Months 4–6) — `v0.2` Universal MCP Proxy, Connector Conformance Kit & Real Sandbox Pilots (`W4`)
+A person approves a readable plan; the runner survives crashes and lost replies by checking the provider instead of guessing; failures are undone in reverse or handed to a person. The month ends with release v0.1 and a ten-minute demo.
 
-**What ships:** Fail-closed MCP & HTTP relay proxy wrapping existing MCP servers with Intent Relay contracts, executable Connector Conformance Kit (including adversarial "dishonest connector" fixtures), credential-redacting run exporter, and 5+ real sandbox-tested connectors (e.g., GitHub, Linear/Jira, Stripe test mode, Slack/webhooks, SQL draft staging).
+- **Wave 3 · Show the change before it happens (Dec 30–Jan 12).** Done when a person reads every record a plan touches and any later edit voids the approval. Quests: IR-Q24 plan with one fingerprint; IR-Q25 change preview; IR-Q26 terminal and Markdown preview; IR-Q27 plan approval; IR-Q04 which field changed; IR-Q28 preview JSON Schema.
+- **Wave 4 · Jobs that survive crashes and lost replies (Jan 13–26).** Done when a job can crash or lose a reply anywhere and resumes by checking the provider, never repeating or inventing a change. Quests: IR-Q29 step states; IR-Q30 crash-safe run log; IR-Q31 step-by-step runner; IR-Q32 resume after crash; IR-Q33 check the provider on lost replies; IR-Q34 re-check facts before each write; IR-Q05 verify a saved run log.
+- **Wave 5 · Honest undo and the first release (Jan 27–Feb 9).** Done when failures are undone or handed to a person and `npm run demo` tells the whole story (v0.1). Quests: IR-Q35 reverse undo; IR-Q36 hand irreversible steps to a person; IR-Q06 multi-line order undo; IR-Q37 plain incident report; IR-Q38 ten-minute demo; IR-Q39 v0.1 acceptance suite; IR-Q40 getting-started guide.
 
-**What a user can do:** Point Claude, Codex, or any MCP client at Intent Relay in front of real staging/sandbox tools, inspect live cross-application change previews, approve exact payloads via CLI, halt mid-run to inspect every emitted effect, and run automated chaos conformance tests against their own custom connectors before enabling them for agents.
+### Month 3 — put it in front of real agents
 
-- **W4-T1 — Connector conformance kit & MCP proxy:**
-  - *Observable outcome:* Undeclared mutating MCP tool calls fail closed; two independent connector implementations pass the conformance suite; a dishonest connector that falsely reports commit success or hides applied mutations is caught and failed deterministically.
-- **W4-T2 — Low-risk real sandbox workflow pilot:**
-  - *Observable outcome:* Operator runs a real reversible workflow against isolated sandbox accounts, can stop execution and inspect all effects, and automated redaction checks prove zero credentials or unrelated account data leak into exported run records.
+An AI agent talking to an MCP server through Intent Relay reads freely but cannot write without a preview and a bound approval, and anyone writing a connector can prove it tells the truth.
 
-### Q3 (Months 7–9) — `v0.3` Self-Hosted Approval Console (Web UI), Policy Engine & Multi-Runtime Support (`W5`)
+- **Wave 6 · Guard a real MCP server (Feb 10–23).** Done when agents cannot change anything through MCP without a bound approval. Quests: IR-Q09 intercept MCP tool calls; IR-Q41 tool-to-contract config; IR-Q42 approve from the command line; IR-Q43 MCP proxy with a sample server; IR-Q44 secret-free run exports; IR-Q45 guide to guarding your MCP server.
+- **Wave 7 · Prove connectors tell the truth (Feb 24–Mar 9).** Done when one command tries to trick a connector and reports pass or fail. Quests: IR-Q46 connector test kit; IR-Q07 a dishonest connector the kit must catch; IR-Q47 readable test report; IR-Q48 generic HTTP connector; IR-Q49 connector guide and template.
 
-**What ships:** Single-container self-hosted Intent Relay Control Plane (HTTP API + Web UI with live approval inbox, side-by-side invalidated-approval field diffs, step timeline, ambiguous-incident triage queue, and emergency kill switch), per-tenant credential & policy isolation (blast-radius limits, auto-approve reads, dual-approval for irreversible actions), and verified integrations for 3+ agent runtimes (MCP, Vercel AI SDK, LangGraph/Python bridge).
-
-**What a user can do:** Deploy Intent Relay for an entire engineering or ops team; non-engineers and SREs inspect and approve multi-app agent change plans from a browser with full audit logs, revoke a team's token mid-run to halt downstream writes cleanly, and resolve ambiguous provider timeouts through guided incident views without touching raw state files.
-
-- **W5-T1 — Tenant & policy isolation:**
-  - *Observable outcome:* Cross-tenant reads, previews, approvals, and executions fail closed at API and runtime boundaries; mid-run credential revocation halts future steps and records an intelligible recovery state.
-- **W5-T2 — Self-hosted approval console & multi-runtime parity:**
-  - *Observable outcome:* Browser approval console enforces exact approval digest binding (`409` on drift) and renders XSS-safe diffs and irreversible warnings; at least two independent agent runtimes produce identical previews and cannot widen declared scope or recovery limits.
-
-### Q4 (Months 10–12) — `v1.0` The Open Recovery Commons & Production Chaos Certification (`W6`)
-
-**What ships:** Continuous chaos & recovery drill harness (process kills, upstream API schema drift, HTTP 429 partial batches, missing provider receipts), community-maintained catalog of 25–50+ conformance-certified connectors with public reliability matrices and explicit unsupported-operation refusals, high-availability Postgres-backed orchestrator mode, and compliance-grade immutable audit exports.
-
-**What a user can do:** Run autonomous multi-app AI workflows in production across finance, DevOps, and customer operations with provable blast-radius boundaries, cryptographic approval trails, and community-verified recovery playbooks whenever third-party APIs fail.
-
-- **W6-T1 — Repeatable failure & recovery drills:**
-  - *Observable outcome:* Published reproducible drill reports across crash, drift, and missing-receipt scenarios; operators complete documented incident runbooks without editing internal run state.
-- **W6-T2 — Certified Open Recovery Commons catalog:**
-  - *Observable outcome:* Every cataloged connector lists a maintainer and passing conformance CI evidence; unsupported operations fail closed instead of falling back to unrestricted tool calls.
+Later quests already drafted: IR-Q08 (approval inbox HTTP API) and IR-Q10 (approval card renderer) belong to the console work in the third quarter.
 
 ---
 
-See [GitHub issue #1](https://github.com/thepianistdirector/intent-relay/issues/1) for active execution contracts and [tanduna/quests.json](tanduna/quests.json) (synced with GitHub issues `#3`–`#12`) for small, well-scoped quests laddering up to Q1–Q4. Note: [TASKS.md](TASKS.md) and `project-plan.json` are preserved as the earlier pre-implementation planning proposal and are superseded by this roadmap and issue `#1`.
+## 12 months
+
+- **Quarter 1 (Dec 2026 – Feb 2027) — v0.1 and the first MCP guard.** At the end, someone can run a multi-step agent job against a practice system, approve it from a readable preview, crash it, and watch it recover honestly; and they can put a guard in front of one MCP server so an agent cannot write without approval. Today none of that runs end to end.
+- **Quarter 2 (Mar – May 2027) — v0.2, real staging accounts.** Five or more connectors (code hosting, issue trackers, payments in test mode, chat webhooks, SQL staging) pass the connector test kit; an HTTP proxy mode joins the MCP proxy. At the end, a team points Claude, Codex or any MCP client at real staging accounts and every write is previewed, approved and recoverable.
+- **Quarter 3 (Jun – Aug 2027) — v0.3, the approval console.** A self-hosted console in one container: approval inbox, side-by-side diffs when an approval breaks, step timeline, triage for unknown outcomes and an emergency stop; team rules (reads auto-approved, two people for irreversible actions) and strict separation between teams. At the end, a whole team approves agent changes from a browser.
+- **Quarter 4 (Sep – Nov 2027) — v1.0, the Open Recovery Commons.** 25–50 community-maintained, certified connectors with public reliability results, scheduled recovery drills (process kills, API changes, partial batches, missing receipts), a Postgres-backed orchestrator and audit exports. At the end, teams run agent workflows in production with provable limits and records an auditor can read.
+
+## 3 years (end of 2029)
+
+Intent Relay is the default safety layer for agents that write. The way it describes an action — what changes, what it needs, whether it can be undone, how to check it — has become an open format that MCP servers and agent frameworks publish by default. Hundreds of certified connectors cover the business tools most teams use, from ERPs and payments to tickets, code and cloud. An operations team can let agents work across all of them and every change is previewed, bound to an approval, and either recoverable or explicitly handed to a person. Auditors and insurers accept its approval and recovery records.
+
+## 5 years (end of 2031)
+
+Letting an agent write to a business system without a preview, a bound approval and an honest recovery path is seen as negligent as storing passwords in plain text. Most organisations that let agents act run them through an open transaction layer governed by a neutral foundation — Intent Relay or the standard it seeded. Small teams get the same safety as large ones for free, and a half-finished agent job is a boring event recovered in minutes from a runbook instead of a night of manual cleanup.
+
+## What has to be true
+
+- **Enforcement lives where the call happens, never in prompts.** No model can widen an operation's permissions, skip approval binding or mark an irreversible action as undone.
+- **Wrapping a real tool stays fast.** Writing a contract and passing the connector test kit takes under 30 minutes.
+- **No credential pooling.** Each team keeps its own credentials; previews, logs and exports never contain secrets.
+- **Honesty over magic.** Every provider limitation is modelled in code, so people can trust what Intent Relay says happened.
+
+## What we will never promise
+
+- Universal automatic rollback across systems that share no transaction manager.
+- Exactly-once execution inferred from a local request ID without the provider's proof.
+- Shared credential pooling or automatic production writes by default.

@@ -6,5 +6,5 @@ _No active blockers._
 
 ## Informational (Non-Blocking)
 
-- **Tanduna tasks are unpublished drafts (owner action):** The Tanduna page carries the roadmap story, and all 10 quests exist there as tasks with acceptance criteria, scope paths and test commands (created via the `tanduna` MCP on 2026-12-08). They are in publication state `DRAFT`: publishing needs a poll-bound task plan, a passing review and the owner's approval in Tanduna, which agents cannot do. Recommended: publish IR-Q01 now and the others as their prerequisites merge.
-- **Quests waiting on parked work:** IR-Q02 to IR-Q10 depend on `W1-T2` to `W3-T2` (`W1-T2`, `W2-T1`, `W2-T2` are parked on `park/v0.1-w1t2-w3t1`; `W3` is not built). Only IR-Q01 is unblocked on `main` until the owner decides whether building resumes.
+- **Images not yet on the Tanduna page (waiting on a tool):** The cover and three illustrations are in `docs/assets/` (see `docs/assets/IMAGES.md`). The `tanduna` MCP has no image upload yet; they go up once `tanduna.projects.add_image` is live.
+- **Parked reference code:** Unreviewed drafts for scenarios, fake services and previews sit on `park/v0.1-w1t2-w3t1`. Quests IR-Q11, IR-Q18 and IR-Q25 mention it as an optional starting point; nothing there is merged.
