@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "project": "intent-relay",
+  "repo": "https://github.com/thepianistdirector/intent-relay",
+  "tandunaUrl": "https://tanduna.com/projects/intent-relay",
+  "license": "AGPL-3.0",
+  "quests": [
+    {
+      "id": "IR-Q01",
+      "title": "Add a fourth domain operation contract example (webhook or Slack notification)",
+      "quarter": "Q1",
+      "milestone": "W1",
+      "difficulty": "S",
+      "labels": ["quest", "good first issue"],
+      "objective": "Contribute a realistic, irreversible external notification operation contract demonstrating permission scope, preconditions, and explicit non-rollback recovery guidance alongside the supplier-order examples.",
+      "acceptanceCriteria": [
+        "Operation declares read/prepare/commit/reconcile/compensate capabilities explicitly, marking commit as irreversible.",
+        "Approval verification binds to recipient, channel/endpoint, and message digest, failing if any field mutates.",
+        "Unit tests cover valid approval, mutated-argument rejection, and explicit refusal to mark the operation as rolled back."
+      ],
+      "scopePaths": ["src/examples/", "tests/contracts.test.ts"],
+      "testCommand": "npm run typecheck && npm test -- tests/contracts.test.ts",
+      "expectedDeliverable": "A focused PR adding the notification operation contract module and passing unit tests.",
+      "dependsOn": ["W1-T1"],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/3"
+    },
+    {
+      "id": "IR-Q02",
+      "title": "Add a rate-limit and partial-batch failure scenario to the failure pack",
+      "quarter": "Q1",
+      "milestone": "W1",
+      "difficulty": "S",
+      "labels": ["quest", "good first issue"],
+      "objective": "Author a machine-readable failure scenario where a provider returns HTTP 429 after partially mutating a batch, documenting known state, unknown state, durable state, and safe reconciliation steps.",
+      "acceptanceCriteria": [
+        "Scenario entry in scenarios/partial-failure-pack.json explicitly distinguishes applied items, unknown items, and unattempted items.",
+        "Safe next actions mandate provider reconciliation before retrying unapplied items and forbid blind full-batch retries.",
+        "Scenario pack validator test suite passes with the new scenario."
+      ],
+      "scopePaths": ["scenarios/partial-failure-pack.json", "tests/scenarios.test.ts"],
+      "testCommand": "npm run typecheck && npm test -- tests/scenarios.test.ts",
+      "expectedDeliverable": "A PR adding the HTTP 429 partial-batch scenario and a regression test validating its invariants.",
+      "dependsOn": ["W1-T2"],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/4"
+    },
+    {
+      "id": "IR-Q03",
+      "title": "Add deterministic latency and jitter fault modes to the synthetic fixture services",
+      "quarter": "Q1",
+      "milestone": "W2",
+      "difficulty": "M",
+      "labels": ["quest"],
+      "objective": "Extend the synthetic inventory, reservation, and draft-order fixture services with reproducible timeout/delay profiles driven by a seeded PRNG so contributors can test timeout-before-send vs. timeout-after-commit reliably.",
+      "acceptanceCriteria": [
+        "Fixture fault injector accepts a deterministic seed and configurable timeout threshold without real wall-clock sleeps in unit tests.",
+        "Repeated runs with the same seed reproduce identical pre-apply and post-apply timeout outcomes.",
+        "Tests prove both timeout-before-apply (provider unchanged) and timeout-after-apply (provider mutated, caller sees timeout)."
+      ],
+      "scopePaths": ["src/fixtures/", "tests/fixtures.test.ts"],
+      "testCommand": "npm run typecheck && npm test -- tests/fixtures.test.ts",
+      "expectedDeliverable": "A PR adding seeded timeout/fault profiles and deterministic unit tests.",
+      "dependsOn": ["W2-T1"],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/5"
+    },
+    {
+      "id": "IR-Q04",
+      "title": "Add structured field-diff output for invalidated approvals in change previews",
+      "quarter": "Q1",
+      "milestone": "W2",
+      "difficulty": "S",
+      "labels": ["quest", "good first issue"],
+      "objective": "Enhance the human-readable change preview renderer to highlight the exact field diffs (e.g., changed quantity or target SKU) that caused a previously granted approval digest to fail verification.",
+      "acceptanceCriteria": [
+        "When an approval fails verification, the preview renderer outputs both the approved snapshot fields and the mutated fields side by side.",
+        "Both structured JSON and terminal/Markdown output modes surface the exact mismatched keys.",
+        "Tests verify diff output for changed quantity, changed target record, and changed precondition."
+      ],
+      "scopePaths": ["src/preview/", "tests/preview.test.ts"],
+      "testCommand": "npm run typecheck && npm test -- tests/preview.test.ts",
+      "expectedDeliverable": "A PR adding approval-invalidation diff formatting and unit tests.",
+      "dependsOn": ["W2-T2"],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/6"
+    },
+    {
+      "id": "IR-Q05",
+      "title": "Add crash-recovery replay verification for durable run logs",
+      "quarter": "Q1",
+      "milestone": "W3",
+      "difficulty": "M",
+      "labels": ["quest"],
+      "objective": "Implement a deterministic replay verifier that reads a persisted durable run log from disk, validates state-transition invariants, and asserts no duplicate side effects occurred across simulated crashes and restarts.",
+      "acceptanceCriteria": [
+        "Verifier rejects invalid transitions (such as jumping from ambiguous directly to committed without a reconcile record).",
+        "Verifier confirms idempotent steps replayed after crash do not increment provider mutation count.",
+        "Tests cover both valid multi-crash run logs and corrupted/dishonest log rejection."
+      ],
+      "scopePaths": ["src/engine/", "tests/engine.test.ts"],
+      "testCommand": "npm run typecheck && npm test -- tests/engine.test.ts",
+      "expectedDeliverable": "A PR adding the run-log replay verifier module and passing crash-recovery tests.",
+      "dependsOn": ["W3-T1"],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/7"
+    },
+    {
+      "id": "IR-Q06",
+      "title": "Author bounded compensation recipes for multi-item reservation splits",
+      "quarter": "Q1",
+      "milestone": "W3",
+      "difficulty": "M",
+      "labels": ["quest"],
+      "objective": "Extend bounded compensation to handle partial multi-line supplier reservations where some lines committed and a later line failed, releasing only committed lines and emitting an incident record if any step is uncompensatable.",
+      "acceptanceCriteria": [
+        "Compensating a 3-line workflow where line 3 fails releases lines 2 and 1 in reverse order and leaves line 3 untouched.",
+        "If an irreversible step occurred before failure, the recovery record marks it uncompensatable_requires_human rather than rolled back.",
+        "Tests prove final provider inventory balances match pre-run stock for reversible lines."
+      ],
+      "scopePaths": ["src/compensation/", "tests/compensation.test.ts"],
+      "testCommand": "npm run typecheck && npm test -- tests/compensation.test.ts",
+      "expectedDeliverable": "A PR adding multi-line compensation recipes and unit tests.",
+      "dependsOn": ["W3-T2"],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/8"
+    },
+    {
+      "id": "IR-Q07",
+      "title": "Build the dishonest-connector test fixture for the conformance kit",
+      "quarter": "Q2",
+      "milestone": "W4",
+      "difficulty": "M",
+      "labels": ["quest"],
+      "objective": "Implement a deliberately defective test connector that falsely reports commit success when provider state did not change (or hides an applied mutation during reconciliation), proving the conformance harness catches dishonest connectors.",
+      "acceptanceCriteria": [
+        "Conformance suite passes on honest synthetic connectors and fails deterministically on the dishonest fixture.",
+        "Failure report identifies the specific broken invariant (false success vs. failed reconciliation).",
+        "No external network calls or live credentials are required to run the suite."
+      ],
+      "scopePaths": ["src/conformance/", "tests/conformance.test.ts"],
+      "testCommand": "npm run typecheck && npm test -- tests/conformance.test.ts",
+      "expectedDeliverable": "A PR adding the conformance harness dishonest-connector fixture and failing/passing verification tests.",
+      "dependsOn": ["W3-T2"],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/9"
+    },
+    {
+      "id": "IR-Q08",
+      "title": "Prototype the self-hosted human approval inbox HTTP API",
+      "quarter": "Q3",
+      "milestone": "W5",
+      "difficulty": "L",
+      "labels": ["quest"],
+      "objective": "Build a minimal Node.js HTTP API (GET /runs, GET /runs/:id/preview, POST /runs/:id/approve, POST /runs/:id/reject) enforcing approval digest binding and tenant header isolation as the backend foundation for the self-hosted web approval console.",
+      "acceptanceCriteria": [
+        "POST /runs/:id/approve rejects requests whose approval digest does not match the current preview snapshot (HTTP 409).",
+        "Cross-tenant reads and approvals are rejected at the HTTP boundary (HTTP 403/404) without leaking run metadata.",
+        "Integration tests exercise the real HTTP server over an ephemeral local port with zero external database dependencies."
+      ],
+      "scopePaths": ["src/server/", "tests/server.test.ts"],
+      "testCommand": "npm run typecheck && npm test -- tests/server.test.ts",
+      "expectedDeliverable": "A PR adding the self-hosted approval inbox HTTP server module and integration tests.",
+      "dependsOn": ["W3-T2"],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/10"
+    },
+    {
+      "id": "IR-Q09",
+      "title": "Build an MCP tool-call interceptor skeleton wrapping effect contracts",
+      "quarter": "Q2",
+      "milestone": "W4",
+      "difficulty": "M",
+      "labels": ["quest"],
+      "objective": "Build a minimal Model Context Protocol (MCP) tool-call interceptor in TypeScript that maps incoming tools/call requests to declared Intent Relay operation contracts, blocks any undeclared mutating tool call by default, and emits a binding change preview before allowing execution.",
+      "acceptanceCriteria": [
+        "Calling an MCP tool without a registered contract fails closed with a structured undeclared_operation error instead of forwarding the call.",
+        "Calling a registered mutating tool without a valid, matching approval digest returns a preview payload and does not invoke the downstream handler.",
+        "Calling a registered mutating tool with a valid bound approval executes the handler once and records the action digest."
+      ],
+      "scopePaths": ["src/mcp/", "tests/mcp.test.ts"],
+      "testCommand": "npm run typecheck && npm test -- tests/mcp.test.ts",
+      "expectedDeliverable": "A focused PR implementing the fail-closed MCP tool-call interceptor and unit tests with synthetic MCP handlers.",
+      "dependsOn": ["W3-T2"],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/11"
+    },
+    {
+      "id": "IR-Q10",
+      "title": "Build a static HTML/TS approval preview and incident card renderer for the Web UI",
+      "quarter": "Q3",
+      "milestone": "W5",
+      "difficulty": "S",
+      "labels": ["quest", "good first issue"],
+      "objective": "Create a zero-dependency, XSS-safe HTML renderer module that turns a structured Intent Relay change preview (and any invalidated-approval diff or uncompensatable incident record) into an inspectable approval card for the self-hosted web console.",
+      "acceptanceCriteria": [
+        "Rendered HTML displays operation ID, target record, permission scopes, reversibility badge (reversible, compensatable, irreversible), approval digest, and preconditions.",
+        "Untrusted strings in arguments, targets, or error messages are strictly HTML-escaped (verified by XSS regression tests).",
+        "Irreversible operations render an explicit non-rollback warning banner."
+      ],
+      "scopePaths": ["src/ui/", "tests/ui.test.ts"],
+      "testCommand": "npm run typecheck && npm test -- tests/ui.test.ts",
+      "expectedDeliverable": "A focused PR adding the XSS-safe approval card renderer and unit tests.",
+      "dependsOn": ["W2-T2"],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/12"
+    }
+  ]
+}

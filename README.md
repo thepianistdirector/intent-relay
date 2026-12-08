@@ -1,17 +1,32 @@
 # Intent Relay
 
-**Preview, approve, and recover AI-driven work across the tools your organization already uses.**
+**The open-source transaction, human-approval, and honest-recovery plane for AI agents working across real applications.**
 
-An agent can call five external tools, but external APIs do not share a transaction manager: when the third call times out after mutating state, who proves what happened and recovers safely? Intent Relay is being built as an open-source TypeScript execution layer and self-hosted approval control plane to turn proposed agent changes into declarative effect contracts, cryptographically bound human previews, durable reconciliation runs, and honest bounded compensation.
+Every team putting AI agents near real tools hits the same wall: lock agents inside read-only sandboxes where they cannot finish real work, or hand them live API tokens and hope they never double-charge a customer, corrupt an order, or crash halfway through a five-tool chain. Intent Relay is being built as an open-source TypeScript execution layer, MCP/HTTP relay proxy, and self-hosted approval console to turn proposed agent actions into declarative effect contracts, cryptographically bound change previews, durable reconciliation runs, and bounded compensation — with zero blind writes, zero silent duplicates, and zero fake rollback promises.
 
 ![Intent Relay: aspirational concept reference, not a product screenshot](assets/vision-concept.png)
 
+## What Intent Relay Changes
+
+- **Inspect before mutation:** Agents propose structured multi-step Change Plans; humans approve the exact target records, arguments, permissions, and preconditions. If a single field or upstream precondition shifts before commit, execution fails closed with a field-level diff.
+- **Admit and resolve uncertainty:** External APIs do not share a transaction manager. When a provider times out after send, Intent Relay marks the step `ambiguous`, reconciles against provider truth, and pauses for operator evidence instead of silently retrying or fabricating success.
+- **Recover honestly:** Reversible and compensatable steps run explicit reverse-order compensation on downstream failure; irreversible steps (like dispatching an external email or webhook) are never labeled "rolled back" and instead emit structured operator recovery guidance.
+- **Scale from SDK to self-hosted control plane:** Start as a zero-lock-in TypeScript library and MCP proxy, then deploy the self-hosted web approval console with per-tenant credential isolation and community-certified connector contracts ([12-month roadmap](ROADMAP.md)).
+
 ## Current Status
 
-- **Stage:** Transitioning from contributor-ready baseline (`M0`) into `v0.1` TypeScript implementation (`W1`–`W3`).
-- **What exists today:** Vision and architecture boundaries, 6-wave [roadmap](ROADMAP.md), validation skill ([`.agents/skills/intent-relay-validation/SKILL.md`](.agents/skills/intent-relay-validation/SKILL.md)), contributor guidelines ([CONTRIBUTING.md](CONTRIBUTING.md)), repository hygiene CI, and live execution tracking in [PROGRESS.md](PROGRESS.md) and GitHub issue `#1`.
-- **What `v0.1` will prove:** An end-to-end synthetic workflow (`inventory -> reservation -> draft order`) in TypeScript demonstrating declarative effect contracts, readable change previews whose approvals invalidate when arguments change, durable execution with reconciliation on ambiguous timeouts, and bounded compensation that never pretends an irreversible step was rolled back.
-- **Honesty note:** The image above is an AI-generated concept reference ([provenance](assets/README.md)), not a screenshot of a finished UI.
+- **Stage:** `M0` contributor-ready baseline merged; publishing contributor quests (`tanduna/quests.json`, GitHub issues `#3`–`#12`) and actively implementing `v0.1` (`Q1` / `W1`–`W3`) in TypeScript.
+- **What `v0.1` proves first:** An end-to-end synthetic workflow (`inventory -> reservation -> draft order`) in TypeScript with declarative contracts, binding previews that invalidate on argument changes, disk-backed durable execution with reconciliation on ambiguous timeouts, and bounded compensation.
+- **Honesty note:** No finished production UI or live connector catalog exists yet; the image above is an AI-generated concept reference ([provenance](assets/README.md)), not a screenshot. Live progress is tracked in [PROGRESS.md](PROGRESS.md) and [GitHub issue #1](https://github.com/thepianistdirector/intent-relay/issues/1).
+
+## 12-Month Trajectory
+
+| Quarter | Release | What Ships & What You Can Do |
+|---|---|---|
+| **Q1** | `v0.1` | TypeScript contract SDK, approval digest binding, partial-failure scenario pack, fault-injectable synthetic supplier-order workflow, durable execution & reconciliation, bounded compensation, CLI showcase. |
+| **Q2** | `v0.2` | Fail-closed MCP/HTTP relay proxy, Connector Conformance Kit (with dishonest-connector traps), credential redaction, and 5+ real sandbox-tested connectors. |
+| **Q3** | `v0.3` | Single-container self-hosted Approval Console (Web UI + HTTP API), multi-tenant policy & credential isolation, emergency kill switch, and parity across 3+ agent runtimes. |
+| **Q4** | `v1.0` | Continuous chaos & recovery drills, Open Recovery Commons catalog of 25–50+ conformance-certified connectors, Postgres-backed orchestrator mode, and immutable audit exports. |
 
 ## How to Run
 
@@ -22,24 +37,26 @@ Requires Node.js 22+.
 git clone https://github.com/thepianistdirector/intent-relay.git
 cd intent-relay
 
-# Run the current repository hygiene checks
+# Run repository hygiene and Tanduna quest catalog checks
 node scripts/check-repo-hygiene.mjs
+node scripts/validate-quests.mjs --self-test
+node scripts/validate-quests.mjs
 ```
 
-Once the `v0.1` TypeScript workspace lands in `W1`–`W3`, `npm ci && npm test` will run the contract, scenario, fixture, preview, durable execution, and compensation test suites, and `npm run demo` will run the synthetic supplier-order showcase.
+Once the `v0.1` TypeScript workspace lands in `W1`–`W3`, `npm ci && npm run typecheck && npm test` will execute the full test suite and `npm run demo` will run the synthetic supplier-order showcase.
 
 ## How to Contribute
 
-We welcome developers, ops/infra engineers, and connector maintainers contributing small, reviewable vertical slices—especially effect contracts, partial-failure fixtures, conformance checks, and compensation recipes.
+We welcome developers, SREs, ops/infra engineers, and connector maintainers contributing small, well-scoped vertical slices that ladder up to our 12-month roadmap — especially effect contracts, partial-failure fixtures, conformance checks, MCP proxy adapters, and approval UI components.
 
 1. **Pick a quest via Tanduna or GitHub:**
-   - Browse [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay) (starting with [W1-T1: Specify operation and approval contracts](https://tanduna.com/p/intent-relay/tasks/tsk_008dcae410ef951971030363f82adef9)) or open GitHub issues labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) and [`good first issue`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Agood+first+issue).
+   - Browse [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay) (or inspect [tanduna/quests.json](tanduna/quests.json) directly), starting with [W1-T1 on Tanduna](https://tanduna.com/p/intent-relay/tasks/tsk_008dcae410ef951971030363f82adef9) or any open GitHub issue labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) / [`good first issue`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Agood+first+issue).
 2. **Read [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md):**
    - Check the quest's acceptance criteria, scope paths, and test command before coding.
 3. **Open a focused GitHub PR:**
-   - Write a failing test or reproducible check first, keep your diff scoped to the quest, and include the exact command output in your PR description.
+   - Write a failing test or reproducible check first, keep your diff tightly scoped to the quest, and include exact before/after command output in your PR description.
 
-If you use a coding agent, give it one scoped quest, load [`.agents/skills/intent-relay-validation/SKILL.md`](.agents/skills/intent-relay-validation/SKILL.md), and review every line and test output before opening a PR.
+If you use a coding agent, give it one scoped quest, load [`.agents/skills/intent-relay-validation/SKILL.md`](.agents/skills/intent-relay-validation/SKILL.md), and verify every line and test result yourself before opening a PR.
 
 ## What We Do Not Promise
 

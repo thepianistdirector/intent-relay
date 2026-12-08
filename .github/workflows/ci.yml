@@ -2,7 +2,8 @@ name: CI
 
 on:
   pull_request:
-    types: [labeled]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -10,12 +11,8 @@ permissions:
 
 jobs:
   verify:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.action == 'labeled' && github.event.label.name == 'ready-to-merge')
-    # Temporary fallback to free public ubuntu-latest while InstaBox daily start
-    # quota (500/day UTC) is exhausted (job 147498006304 refused on 2026-12-08;
-    # see BLOCKERS.md). Runs only on ready-to-merge label or manual dispatch.
+    # Public repository: runs on GitHub's free hosted ubuntu-latest runners
+    # (owner: 2026-12-08-intent-relay-instabox-ci-github-app-b70e16).
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -28,3 +25,8 @@ jobs:
 
       - name: Repository hygiene check
         run: node scripts/check-repo-hygiene.mjs
+
+      - name: Quest catalog validation
+        run: |
+          node scripts/validate-quests.mjs --self-test
+          node scripts/validate-quests.mjs
