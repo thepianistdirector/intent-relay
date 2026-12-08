@@ -55,7 +55,7 @@ The suite currently covers the `W1-T1` contract layer (operation contracts and a
 We welcome developers, SREs, ops/infra engineers, and connector maintainers contributing small, well-scoped vertical slices that ladder up to our 12-month roadmap — especially effect contracts, partial-failure fixtures, conformance checks, MCP proxy adapters, and approval UI components.
 
 1. **Pick a quest via Tanduna or GitHub:**
-   - **Open now:** [IR-Q01](https://github.com/thepianistdirector/intent-relay/issues/3) (an irreversible webhook or Slack notification contract example), the only quest whose prerequisite (`W1-T1`) is on `main`. It is also published on [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay).
+   - **Open now:** [IR-Q01](https://github.com/thepianistdirector/intent-relay/issues/3) (an irreversible webhook or Slack notification contract example), the only quest whose prerequisite (`W1-T1`) is on `main`. All 10 quests are also loaded on [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay) as unpublished drafts; they become claimable there once the maintainer publishes them.
    - **Waiting on prerequisites:** IR-Q02 to IR-Q10 (GitHub issues `#4`–`#12`) each depend on a `v0.1` module (`W1-T2` to `W3-T2`) that is not on `main` yet; see `dependsOn` in [tanduna/quests.json](tanduna/quests.json). Do not start them until their prerequisite merges.
 2. **Read [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md):**
    - Check the quest's acceptance criteria, scope paths, and test command before coding.
