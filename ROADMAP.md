@@ -44,6 +44,8 @@ Later quests already drafted: IR-Q08 (approval inbox HTTP API) and IR-Q10 (appro
 
 ## 12 months
 
+The 12-month, 3-year and 5-year sections below are also kept in machine-readable form in [tanduna/roadmap.json](tanduna/roadmap.json), which feeds the Tanduna roadmap page; change both together (`node scripts/validate-roadmap.mjs` checks the file).
+
 - **Quarter 1 (Dec 2026 – Feb 2027) — v0.1 and the first MCP guard.** At the end, someone can run a multi-step agent job against a practice system, approve it from a readable preview, crash it, and watch it recover honestly; and they can put a guard in front of one MCP server so an agent cannot write without approval. Today none of that runs end to end.
 - **Quarter 2 (Mar – May 2027) — v0.2, real staging accounts.** Five or more connectors (code hosting, issue trackers, payments in test mode, chat webhooks, SQL staging) pass the connector test kit; an HTTP proxy mode joins the MCP proxy. At the end, a team points Claude, Codex or any MCP client at real staging accounts and every write is previewed, approved and recoverable.
 - **Quarter 3 (Jun – Aug 2027) — v0.3, the approval console.** A self-hosted console in one container: approval inbox, side-by-side diffs when an approval breaks, step timeline, triage for unknown outcomes and an emergency stop; team rules (reads auto-approved, two people for irreversible actions) and strict separation between teams. At the end, a whole team approves agent changes from a browser.
