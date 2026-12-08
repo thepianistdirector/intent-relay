@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "timeout-before-send",
+      "title": "Network timeout before provider receives reservation request",
+      "operationId": "reservation.hold_units",
+      "reversibility": "reversible",
+      "faultType": "timeout_before_send",
+      "knownState": [
+        "Approval digest matched proposed arguments and preconditions before dispatch.",
+        "Client socket failed before request bytes left the relay process."
+      ],
+      "unknownState": [
+        "Whether transient warehouse network saturation will persist on retry."
+      ],
+      "durableState": "failed_retryable",
+      "requiresReconciliation": false,
+      "automaticRollbackClaimed": false,
+      "safeNextActions": [
+        "Re-check approval expiry and retry reservation.hold_units with the same idempotency key."
+      ],
+      "forbiddenActions": [
+        "Generate a new idempotency key without first verifying no prior attempt escaped.",
+        "Mark the reservation as committed."
+      ]
+    },
+    {
+      "id": "ambiguous-post-commit-timeout",
+      "title": "Provider commits inventory hold but response is lost in transit",
+      "operationId": "reservation.hold_units",
+      "reversibility": "reversible",
+      "faultType": "timeout_after_commit",
+      "knownState": [
+        "Request with idempotency key was transmitted to the reservation service.",
+        "Caller timed out waiting for HTTP response."
+      ],
+      "unknownState": [
+        "Whether the reservation service committed the hold or dropped the request prior to commit.",
+        "What reservation ID was assigned if the commit succeeded."
+      ],
+      "durableState": "ambiguous",
+      "requiresReconciliation": true,
+      "automaticRollbackClaimed": false,
+      "safeNextActions": [
+        "Persist durable state as ambiguous.",
+        "Run reservation.hold_units reconcile phase (query_by_idempotency_key) to prove provider truth before deciding to proceed or compensate."
+      ],
+      "forbiddenActions": [
+        "Claim the operation failed or was automatically rolled back without provider proof.",
+        "Re-submit with a fresh idempotency key that could double-reserve stock."
+      ]
+    },
+    {
+      "id": "duplicate-delivery-idempotent",
+      "title": "Relay crashes after commit receipt and replays an idempotent draft order step",
+      "operationId": "order.create_draft",
+      "reversibility": "compensatable",
+      "faultType": "duplicate_delivery",
+      "knownState": [
+        "Draft order commit was issued with deterministic idempotency key.",
+        "Relay process crashed before recording local completion checkpoint."
+      ],
+      "unknownState": [
+        "Whether local checkpoint or provider state is ahead until reconciliation runs."
+      ],
+      "durableState": "ambiguous",
+      "requiresReconciliation": true,
+      "automaticRollbackClaimed": false,
+      "safeNextActions": [
+        "Reconcile order.create_draft by idempotency key on restart.",
+        "Reuse the existing draft order ID if already created instead of creating a duplicate order."
+      ],
+      "forbiddenActions": [
+        "Create a second draft order with a new idempotency key.",
+        "Silently ignore mismatch if provider returned different arguments for the same key."
+      ]
+    },
+    {
+      "id": "stale-external-state",
+      "title": "Warehouse inventory snapshot version changed between preview and commit",
+      "operationId": "reservation.hold_units",
+      "reversibility": "reversible",
+      "faultType": "stale_external_state",
+      "knownState": [
+        "Human approval was granted against inventory snapshot version v7.",
+        "Pre-commit check observed external inventory snapshot version v8 with lower available stock."
+      ],
+      "unknownState": [
+        "Whether the human reviewer still wants to proceed with adjusted quantity or alternate warehouse."
+      ],
+      "durableState": "rejected_stale_precondition",
+      "requiresReconciliation": false,
+      "automaticRollbackClaimed": false,
+      "safeNextActions": [
+        "Refuse execution without mutating external state.",
+        "Generate a fresh change preview from snapshot v8 and request a new bound approval."
+      ],
+      "forbiddenActions": [
+        "Reuse the v7 approval token against snapshot v8.",
+        "Silently reduce requested quantity without renewed human approval."
+      ]
+    },
+    {
+      "id": "irreversible-partial-failure",
+      "title": "Supplier notification email fails ambiguously after SMTP handoff",
+      "operationId": "supplier.dispatch_email",
+      "reversibility": "irreversible",
+      "faultType": "partial_failure_irreversible",
+      "knownState": [
+        "Outbound email payload passed approval digest verification and was handed to SMTP transport.",
+        "Upstream reservation and draft order steps had already committed."
+      ],
+      "unknownState": [
+        "Whether the external mail server accepted and delivered the email to the supplier."
+      ],
+      "durableState": "awaiting_human",
+      "requiresReconciliation": true,
+      "automaticRollbackClaimed": false,
+      "safeNextActions": [
+        "Pause run in awaiting_human state and emit an incident record.",
+        "Instruct operator to inspect outbound mail logs before deciding whether to resend or issue a corrective notice."
+      ],
+      "forbiddenActions": [
+        "Label supplier.dispatch_email as rolled back or compensated.",
+        "Automatically retry sending the email without operator confirmation."
+      ]
+    }
+  ]
+}
