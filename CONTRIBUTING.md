@@ -2,7 +2,7 @@
 
 Thank you for helping build an honest, inspectable execution layer for AI agents.
 
-You can contribute either through **[Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay)** or directly via a **GitHub Pull Request**. GitHub holds the source code, CI checks, and review history; Tanduna coordinates quests and contributor workflows.
+Today, contribute through a **GitHub Pull Request** on an open issue (start with [IR-Q01, issue #3](https://github.com/thepianistdirector/intent-relay/issues/3)). The quests are also loaded on **[Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay)** as unpublished drafts; once published there, Tanduna becomes a second route. GitHub holds the source code, CI checks, and review history; Tanduna coordinates quests and contributor workflows.
 
 ## Finding Something to Work On
 
