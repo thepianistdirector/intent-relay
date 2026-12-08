@@ -1562,6 +1562,112 @@
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/12",
       "prerequisiteMilestone": "W2-T2"
+    },
+    {
+      "id": "IR-Q50",
+      "title": "Write a plain-words glossary for newcomers",
+      "quarter": "Q1",
+      "milestone": "W1",
+      "wave": 1,
+      "difficulty": "S",
+      "labels": [
+        "quest",
+        "good first issue"
+      ],
+      "objective": "A newcomer can look up any word the project uses and understand it in one read. Today words such as binding approval, ambiguous outcome or compensate appear in code and docs with no single place that explains them, which slows every first contribution.",
+      "work": [
+        "Add `docs/GLOSSARY.md` with one entry per term listed in the criteria: at most two sentences of definition in plain words, plus one example from the supplier-order story (stock, reservation, draft order, supplier email).",
+        "Link the glossary from the How to Contribute section of README.md and from CONTRIBUTING.md.",
+        "Add `tests/docs/glossary.test.ts` that reads the glossary and fails if a required term is missing, a definition is longer than two sentences, or README.md or CONTRIBUTING.md does not link it."
+      ],
+      "acceptanceCriteria": [
+        "`docs/GLOSSARY.md` defines: operation contract, effect, precondition, permission scope, reversibility class (reversible, compensatable, irreversible), binding approval, approval digest, ambiguous outcome, reconcile, compensate, human recovery task, connector and MCP.",
+        "Every entry has a definition of at most two sentences and one supplier-order example.",
+        "`tests/docs/glossary.test.ts` fails when a required term is removed and passes on the finished glossary.",
+        "README.md and CONTRIBUTING.md link to `docs/GLOSSARY.md`."
+      ],
+      "scopePaths": [
+        "docs/GLOSSARY.md",
+        "tests/docs/glossary.test.ts",
+        "README.md",
+        "CONTRIBUTING.md"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/docs/glossary.test.ts",
+      "expectedDeliverable": "A PR adding the glossary, its test and the two links.",
+      "dependsOn": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/60"
+    },
+    {
+      "id": "IR-Q51",
+      "title": "Measure how much time the MCP guard adds to each tool call",
+      "quarter": "Q1",
+      "milestone": "W4",
+      "wave": 6,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Teams will only put a guard in front of their agents if it does not make them slow. This quest measures how much time the guard adds to read calls and to approved write calls, so the project can publish an honest number and notice when it gets worse.",
+      "work": [
+        "Add `scripts/bench-guard.mjs`: start the sample MCP server from IR-Q43 in-process, send N read calls and N pre-approved write calls directly and through the proxy, and print JSON with the median and 95th-percentile added milliseconds for each kind.",
+        "Add `tests/bench/bench-guard.test.ts` that runs the script with a small N and checks the JSON shape only (finite numbers, with their sign kept: a small sample can make the proxied call look faster), never a speed threshold, so CI stays stable.",
+        "Add an 'Overhead' section to `docs/guard-an-mcp-server.md` explaining how to run the measurement and how to read it, saying that numbers depend on the machine."
+      ],
+      "acceptanceCriteria": [
+        "`node scripts/bench-guard.mjs --calls 50` prints JSON with `read.medianMs`, `read.p95Ms`, `write.medianMs` and `write.p95Ms` for the added time.",
+        "Direct and proxied calls are measured in the same run against the same sample server.",
+        "`tests/bench/bench-guard.test.ts` passes with a small call count and asserts the output shape only, with no speed threshold.",
+        "The guide explains how to run the measurement and states that results depend on the machine."
+      ],
+      "scopePaths": [
+        "scripts/bench-guard.mjs",
+        "tests/bench/",
+        "docs/guard-an-mcp-server.md"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/bench/bench-guard.test.ts",
+      "expectedDeliverable": "A PR adding the overhead measurement, its test and the guide section.",
+      "dependsOn": [
+        "IR-Q43",
+        "IR-Q45"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/61"
+    },
+    {
+      "id": "IR-Q52",
+      "title": "Run the connector test kit on every pull request",
+      "quarter": "Q1",
+      "milestone": "W4",
+      "wave": 7,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "A connector that passes the test kit today can break tomorrow. Running the kit against every bundled connector on each pull request catches a change that makes a connector lie before it merges.",
+      "work": [
+        "Add `scripts/check-connectors.mjs`: run the connector test kit (IR-Q46) against every connector under `src/connectors/`, print the readable report from IR-Q47 and exit non-zero if any connector fails.",
+        "Add a step to `.github/workflows/ci.yml` that runs the script after the unit tests, on ubuntu-latest.",
+        "Add `tests/connectors/check-connectors.test.ts` proving the script fails on the dishonest connector from IR-Q07 and passes on the honest ones."
+      ],
+      "acceptanceCriteria": [
+        "`node scripts/check-connectors.mjs` exits 0 when every bundled connector passes and non-zero when any fails, naming the connector and the failed check.",
+        "CI runs the script on every pull request.",
+        "The test proves the script fails on the dishonest connector from IR-Q07.",
+        "No network access is needed: connectors run against the local practice world."
+      ],
+      "scopePaths": [
+        "scripts/check-connectors.mjs",
+        ".github/workflows/ci.yml",
+        "tests/connectors/check-connectors.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/connectors/check-connectors.test.ts",
+      "expectedDeliverable": "A PR adding the connector check script, its CI step and its test.",
+      "dependsOn": [
+        "IR-Q46",
+        "IR-Q47",
+        "IR-Q07",
+        "IR-Q48"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/62"
     }
   ],
   "waves": [

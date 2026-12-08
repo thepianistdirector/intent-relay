@@ -1,0 +1,92 @@
+{
+  "vision": "Letting an AI agent change a business system is as safe and ordinary as a bank transfer. Before an agent touches stock, orders, payments, tickets or email, the person responsible sees a plain preview of every record it will change and approves exactly that; if the agent alters one detail, the approval no longer works. Jobs that span many apps survive crashes and lost replies, because the system checks with each app instead of guessing. When something fails halfway, earlier steps are undone wherever that is honestly possible, and whatever cannot be undone, like an email already sent, is handed to a person with clear steps instead of a fake \"rolled back\". Small teams get this protection for free, connectors for the tools they use are written and certified by the community, and auditors can read exactly who approved what and what really happened.",
+  "horizons": [
+    {
+      "label": "5 years",
+      "summary": "Writing to a business system through an agent without a preview, a bound approval and an honest recovery path is seen as negligent as storing passwords in plain text. Most organisations that let agents act run them through an open safety layer governed by a neutral foundation: Intent Relay or the standard it started. A half-finished agent job is a boring event, recovered in minutes from a runbook.",
+      "goals": [
+        "The way Intent Relay describes an action (what changes, what it needs, whether it can be undone, how to check it) is an open standard kept by a neutral foundation.",
+        "Most major agent frameworks and tool servers publish these action descriptions by default, so safety needs no custom glue.",
+        "A team of any size can let agents write to its core systems with the same protection, at no licence cost.",
+        "Recovering a half-finished multi-app agent job takes minutes and follows a generated runbook, not a night of manual cleanup.",
+        "Insurers and auditors accept Intent Relay approval and recovery records as evidence of control."
+      ]
+    },
+    {
+      "label": "3 years",
+      "summary": "Intent Relay is the default safety layer for agents that write. Hundreds of certified connectors cover the tools most teams use, from inventory and payments to tickets, code and cloud. An operations team lets agents work across all of them, and every change is previewed, tied to an approval, and either recoverable or explicitly handed to a person.",
+      "goals": [
+        "Hundreds of community-certified connectors cover the business apps most teams rely on.",
+        "Agent frameworks and tool servers ship Intent Relay action descriptions out of the box.",
+        "Large organisations run it across many teams with strict separation, shared policy and their own credentials.",
+        "Every connector publishes live reliability results from recurring recovery drills.",
+        "Auditors read Intent Relay records directly to answer who approved what and what really happened."
+      ]
+    },
+    {
+      "label": "12 months",
+      "summary": "By December 2027 a team runs agent workflows in production through Intent Relay: agents read freely, every write is previewed and approved from a self-hosted console under team rules, and crashes, lost replies and partial failures are recovered honestly on 25 to 50 community-certified connectors.",
+      "goals": [
+        "Release v0.1: run a multi-step agent job against a practice system, approve it from a readable preview, crash it, and watch it recover honestly.",
+        "Guard any MCP server so an agent cannot write without a preview and a bound approval.",
+        "Point Claude, Codex or any MCP client at real staging accounts where every write is previewed and approved, and every failure is reconciled, undone where possible or handed to a person.",
+        "Approve agent changes as a team from a self-hosted web console, with an emergency stop and two-person approval for irreversible actions.",
+        "Ship v1.0 with 25 to 50 certified connectors, recurring recovery drills and audit exports."
+      ]
+    }
+  ],
+  "quarters": [
+    {
+      "label": "Q1 · Dec 2026–Feb 2027",
+      "status": "now",
+      "theme": "v0.1: preview, approve, survive crashes and undo honestly, then guard one MCP server",
+      "summary": "Someone can run a multi-step agent job against a practice supplier system, approve it from a readable preview, crash it or lose a reply, and watch it recover by checking the app instead of guessing. Failed jobs are undone in reverse, and anything irreversible goes to a person. By the end, a guard in front of one MCP server stops an agent from writing without a bound approval, and a test kit catches connectors that lie.",
+      "goals": [
+        "Every common multi-app failure is written down as checked test data.",
+        "A practice supplier system runs locally and fails on command.",
+        "A person approves a readable preview, and any later edit voids the approval.",
+        "Jobs survive crashes and lost replies by checking the app, never repeating or inventing a change.",
+        "Release v0.1 with a ten-minute demo.",
+        "One MCP server guarded end to end, plus a connector test kit."
+      ]
+    },
+    {
+      "label": "Q2 · Mar–May 2027",
+      "status": "next",
+      "theme": "v0.2: real staging accounts behind the guard",
+      "summary": "Five or more connectors (code hosting, issue trackers, payments in test mode, chat notifications and a staging database) pass the connector test kit, and an HTTP proxy joins the MCP proxy. A team points Claude, Codex or any MCP client at real staging accounts, and every write is previewed and approved, and every failure is reconciled, undone where possible or handed to a person.",
+      "goals": [
+        "Five or more connectors certified by the test kit against real staging accounts.",
+        "An HTTP proxy mode alongside the MCP proxy.",
+        "Run records exported without secrets and replayed for review.",
+        "Writing a new connector and passing the kit takes under 30 minutes."
+      ]
+    },
+    {
+      "label": "Q3 · Jun–Aug 2027",
+      "status": "later",
+      "theme": "v0.3: a whole team approves from one console",
+      "summary": "A self-hosted console in one container brings an approval inbox, side-by-side changes when an approval breaks, a step timeline, triage for unknown outcomes and an emergency stop. Team rules (reads approved automatically, two people for irreversible actions) and strict separation between teams let a whole team approve agent changes from a browser.",
+      "goals": [
+        "Approval inbox with readable change cards.",
+        "Side-by-side view of what changed when an approval breaks.",
+        "Triage queue for steps whose outcome is still unknown.",
+        "Team rules and an emergency stop that halts every running job.",
+        "Strict separation between teams with their own credentials."
+      ]
+    },
+    {
+      "label": "Q4 · Sep–Nov 2027",
+      "status": "later",
+      "theme": "v1.0 and the Open Recovery Commons",
+      "summary": "25 to 50 community-maintained, certified connectors publish their reliability results. Scheduled recovery drills (process kills, API changes, partial batches, missing receipts) run against them, a Postgres-backed orchestrator keeps long jobs durable, and audit exports let teams run agent workflows in production with limits they can prove.",
+      "goals": [
+        "25 to 50 certified connectors in a public catalogue with reliability results.",
+        "Scheduled recovery drills for every certified connector.",
+        "Postgres-backed durable orchestrator for long-running jobs.",
+        "Audit exports an auditor can read without help.",
+        "Release v1.0."
+      ]
+    }
+  ]
+}

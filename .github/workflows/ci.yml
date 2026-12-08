@@ -32,6 +32,11 @@ jobs:
           node scripts/validate-quests.mjs --self-test
           node scripts/validate-quests.mjs
 
+      - name: Roadmap validation
+        run: |
+          node scripts/validate-roadmap.mjs --self-test
+          node scripts/validate-roadmap.mjs
+
       - name: Install dependencies
         run: npm ci
 

@@ -38,14 +38,18 @@ An AI agent talking to an MCP server through Intent Relay reads freely but canno
 - **Wave 6 · Guard a real MCP server (Feb 10–23).** Done when agents cannot change anything through MCP without a bound approval. Quests: IR-Q09 intercept MCP tool calls; IR-Q41 tool-to-contract config; IR-Q42 approve from the command line; IR-Q43 MCP proxy with a sample server; IR-Q44 secret-free run exports; IR-Q45 guide to guarding your MCP server.
 - **Wave 7 · Prove connectors tell the truth (Feb 24–Mar 9).** Done when one command tries to trick a connector and reports pass or fail. Quests: IR-Q46 connector test kit; IR-Q07 a dishonest connector the kit must catch; IR-Q47 readable test report; IR-Q48 generic HTTP connector; IR-Q49 connector guide and template.
 
+Three new quests were added on December 8 and published on Tanduna: IR-Q50 (a plain-words glossary, Wave 1), IR-Q51 (measure how much time the MCP guard adds, Wave 6) and IR-Q52 (run the connector test kit on every pull request, Wave 7). The shared two-week calendar for the same 50 quests (six waves, Dec 8 – Mar 1) is in [tanduna/quarter-plan.json](tanduna/quarter-plan.json); Tanduna moves to it once its re-plan feature ships.
+
 Later quests already drafted: IR-Q08 (approval inbox HTTP API) and IR-Q10 (approval card renderer) belong to the console work in the third quarter.
 
 ---
 
 ## 12 months
 
+The 12-month, 3-year and 5-year sections below are also kept in machine-readable form in [tanduna/roadmap.json](tanduna/roadmap.json), which feeds the Tanduna roadmap page; change both together (`node scripts/validate-roadmap.mjs` checks the file).
+
 - **Quarter 1 (Dec 2026 – Feb 2027) — v0.1 and the first MCP guard.** At the end, someone can run a multi-step agent job against a practice system, approve it from a readable preview, crash it, and watch it recover honestly; and they can put a guard in front of one MCP server so an agent cannot write without approval. Today none of that runs end to end.
-- **Quarter 2 (Mar – May 2027) — v0.2, real staging accounts.** Five or more connectors (code hosting, issue trackers, payments in test mode, chat webhooks, SQL staging) pass the connector test kit; an HTTP proxy mode joins the MCP proxy. At the end, a team points Claude, Codex or any MCP client at real staging accounts and every write is previewed, approved and recoverable.
+- **Quarter 2 (Mar – May 2027) — v0.2, real staging accounts.** Five or more connectors (code hosting, issue trackers, payments in test mode, chat webhooks, SQL staging) pass the connector test kit; an HTTP proxy mode joins the MCP proxy. At the end, a team points Claude, Codex or any MCP client at real staging accounts and every write is previewed and approved, and every failure is reconciled, undone where possible or handed to a person.
 - **Quarter 3 (Jun – Aug 2027) — v0.3, the approval console.** A self-hosted console in one container: approval inbox, side-by-side diffs when an approval breaks, step timeline, triage for unknown outcomes and an emergency stop; team rules (reads auto-approved, two people for irreversible actions) and strict separation between teams. At the end, a whole team approves agent changes from a browser.
 - **Quarter 4 (Sep – Nov 2027) — v1.0, the Open Recovery Commons.** 25–50 community-maintained, certified connectors with public reliability results, scheduled recovery drills (process kills, API changes, partial batches, missing receipts), a Postgres-backed orchestrator and audit exports. At the end, teams run agent workflows in production with provable limits and records an auditor can read.
 
