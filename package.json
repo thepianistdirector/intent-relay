@@ -1,0 +1,21 @@
+{
+  "name": "intent-relay",
+  "version": "0.0.1",
+  "description": "Preview, approve, and recover AI-driven work across external tools with declarative effect contracts and honest reconciliation.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "hygiene": "node scripts/check-repo-hygiene.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2"
+  }
+}

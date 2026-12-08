@@ -22,6 +22,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: "npm"
 
       - name: Repository hygiene check
         run: node scripts/check-repo-hygiene.mjs
@@ -30,3 +31,12 @@ jobs:
         run: |
           node scripts/validate-quests.mjs --self-test
           node scripts/validate-quests.mjs
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test

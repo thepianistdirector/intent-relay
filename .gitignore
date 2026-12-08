@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+.visual-progress/
+*.log
+.DS_Store
