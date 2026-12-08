@@ -1610,7 +1610,7 @@
       "objective": "Teams will only put a guard in front of their agents if it does not make them slow. This quest measures how much time the guard adds to read calls and to approved write calls, so the project can publish an honest number and notice when it gets worse.",
       "work": [
         "Add `scripts/bench-guard.mjs`: start the sample MCP server from IR-Q43 in-process, send N read calls and N pre-approved write calls directly and through the proxy, and print JSON with the median and 95th-percentile added milliseconds for each kind.",
-        "Add `tests/bench/bench-guard.test.ts` that runs the script with a small N and checks the JSON shape only (numbers present and not negative), never a speed threshold, so CI stays stable.",
+        "Add `tests/bench/bench-guard.test.ts` that runs the script with a small N and checks the JSON shape only (finite numbers, with their sign kept: a small sample can make the proxied call look faster), never a speed threshold, so CI stays stable.",
         "Add an 'Overhead' section to `docs/guard-an-mcp-server.md` explaining how to run the measurement and how to read it, saying that numbers depend on the machine."
       ],
       "acceptanceCriteria": [

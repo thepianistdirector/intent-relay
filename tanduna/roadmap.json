@@ -29,7 +29,7 @@
       "goals": [
         "Release v0.1: run a multi-step agent job against a practice system, approve it from a readable preview, crash it, and watch it recover honestly.",
         "Guard any MCP server so an agent cannot write without a preview and a bound approval.",
-        "Point Claude, Codex or any MCP client at real staging accounts where every write is previewed, approved and recoverable.",
+        "Point Claude, Codex or any MCP client at real staging accounts where every write is previewed and approved, and every failure is reconciled, undone where possible or handed to a person.",
         "Approve agent changes as a team from a self-hosted web console, with an emergency stop and two-person approval for irreversible actions.",
         "Ship v1.0 with 25 to 50 certified connectors, recurring recovery drills and audit exports."
       ]
@@ -54,7 +54,7 @@
       "label": "Q2 · Mar–May 2027",
       "status": "next",
       "theme": "v0.2: real staging accounts behind the guard",
-      "summary": "Five or more connectors (code hosting, issue trackers, payments in test mode, chat notifications and a staging database) pass the connector test kit, and an HTTP proxy joins the MCP proxy. A team points Claude, Codex or any MCP client at real staging accounts, and every write is previewed, approved and recoverable.",
+      "summary": "Five or more connectors (code hosting, issue trackers, payments in test mode, chat notifications and a staging database) pass the connector test kit, and an HTTP proxy joins the MCP proxy. A team points Claude, Codex or any MCP client at real staging accounts, and every write is previewed and approved, and every failure is reconciled, undone where possible or handed to a person.",
       "goals": [
         "Five or more connectors certified by the test kit against real staging accounts.",
         "An HTTP proxy mode alongside the MCP proxy.",

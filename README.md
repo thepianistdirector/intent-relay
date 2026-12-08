@@ -29,7 +29,7 @@ The full plan is in [ROADMAP.md](ROADMAP.md). In short:
 ### 12 months
 
 - **By March 2027:** run a multi-step agent job against a practice system, approve it from a readable preview, crash it, and watch it recover honestly; guard one MCP server so an agent cannot write without approval.
-- **By June 2027:** point Claude, Codex or any MCP client at real staging accounts (code hosting, issue trackers, payments in test mode, chat webhooks, SQL) where every write is previewed, approved and recoverable.
+- **By June 2027:** point Claude, Codex or any MCP client at real staging accounts (code hosting, issue trackers, payments in test mode, chat webhooks, SQL) where every write is previewed and approved, and every failure is reconciled, undone where possible or handed to a person.
 - **By September 2027:** a whole team approves agent changes from a self-hosted web console, with team rules (reads auto-approved, two people for anything irreversible) and an emergency stop.
 - **By December 2027 (v1.0):** run agent workflows in production on 25–50 community-certified connectors, with recovery drills and audit exports.
 

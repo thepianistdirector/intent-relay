@@ -57,29 +57,42 @@ export function validateRoadmap(d) {
   return errors;
 }
 
-// Checks tanduna/quarter-plan.json: six waves of 8-12 quests (50-70 in total), every quest known to
-// tanduna/quests.json exactly once, and every dependency placed in the same or an earlier wave.
+// Checks tanduna/quarter-plan.json: six consecutive two-week waves from QUARTER_START, 8-12 quests each
+// (50-70 in total), exactly the Q1 quests of tanduna/quests.json once each with unique Tanduna task ids,
+// and every dependency placed in the same or an earlier wave.
+const QUARTER_START = "2026-12-08";
 export function validateQuarterPlan(plan, quests) {
   const errors = [];
   const byId = new Map(quests.map((q) => [q.id, q]));
   if (!Array.isArray(plan?.waves) || plan.waves.length !== 6) return ["quarter-plan: must have exactly 6 waves"];
   const waveOf = new Map();
+  const taskIds = new Set();
+  const day = (iso) => new Date(`${iso}T00:00:00Z`).getTime() / 86400000;
+  const iso = (d) => new Date(d * 86400000).toISOString().slice(0, 10);
   let total = 0;
   plan.waves.forEach((w, i) => {
     const where = `quarter-plan.waves[${i}]`;
     if (typeof w?.name !== "string" || !w.name.startsWith(`Wave ${i + 1} · `)) errors.push(`${where}.name: must start with "Wave ${i + 1} · "`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(w?.start ?? "") || !/^\d{4}-\d{2}-\d{2}$/.test(w?.end ?? "")) errors.push(`${where}: start and end must be YYYY-MM-DD`);
+    const start = iso(day(QUARTER_START) + 14 * i);
+    const end = iso(day(QUARTER_START) + 14 * i + 13);
+    if (w?.start !== start || w?.end !== end) errors.push(`${where}: must run ${start} to ${end}`);
     const qs = Array.isArray(w?.quests) ? w.quests : [];
     if (qs.length < 8 || qs.length > 12) errors.push(`${where}: has ${qs.length} quests, needs 8 to 12`);
     total += qs.length;
     for (const q of qs) {
       if (!byId.has(q?.id)) errors.push(`${where}: unknown quest ${JSON.stringify(q?.id)}`);
-      if (typeof q?.taskId !== "string" || !q.taskId.startsWith("tsk_")) errors.push(`${where}: ${q?.id} needs a Tanduna taskId`);
+      else if (byId.get(q.id).quarter !== "Q1") errors.push(`${where}: ${q.id} is not a Q1 quest`);
+      if (typeof q?.taskId !== "string" || !/^tsk_[0-9a-f]{32}$/.test(q.taskId)) errors.push(`${where}: ${q?.id} needs a Tanduna taskId (tsk_ + 32 hex)`);
+      else if (taskIds.has(q.taskId)) errors.push(`${where}: ${q?.id} task id used twice`);
+      taskIds.add(q?.taskId);
       if (waveOf.has(q?.id)) errors.push(`${where}: ${q?.id} appears twice`);
       waveOf.set(q?.id, i);
     }
   });
   if (total < 50 || total > 70) errors.push(`quarter-plan: ${total} quests, needs 50 to 70`);
+  for (const q of quests) {
+    if (q.quarter === "Q1" && !waveOf.has(q.id)) errors.push(`quarter-plan: missing Q1 quest ${q.id}`);
+  }
   for (const [id, i] of waveOf) {
     for (const dep of byId.get(id)?.dependsOn ?? []) {
       if (!waveOf.has(dep)) errors.push(`quarter-plan: ${id} depends on ${dep}, which is not in the plan`);
@@ -118,6 +131,12 @@ function selfTest() {
     ["unknown quest", (p) => (p.waves[2].quests[0].id = "IR-Q99"), "unknown quest"],
     ["dependency later", (p) => p.waves[0].quests.push(p.waves[5].quests.shift()), "depends on"],
     ["small wave", (p) => p.waves[3].quests.splice(0, 2), "needs 8 to 12"],
+    ["extra later-quarter quest", (p) => p.waves[5].quests.push({ id: "IR-Q08", taskId: `tsk_${"a".repeat(32)}` }), "IR-Q08 is not a Q1 quest"],
+    ["swapped quest", (p) => (p.waves[5].quests[7] = { id: "IR-Q08", taskId: `tsk_${"a".repeat(32)}` }), "missing Q1 quest"],
+    ["impossible date", (p) => (p.waves[0].end = "2026-99-99"), "waves[0]: must run"],
+    ["shifted boundary", (p) => (p.waves[2].start = "2027-01-06"), "waves[2]: must run"],
+    ["duplicate task id", (p) => (p.waves[0].quests[1].taskId = p.waves[0].quests[0].taskId), "task id used twice"],
+    ["malformed task id", (p) => (p.waves[1].quests[0].taskId = "tsk_x"), "needs a Tanduna taskId"],
   ];
   for (const [name, mutate, expect] of planCases) {
     const p = structuredClone(plan);
