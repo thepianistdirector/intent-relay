@@ -1,73 +1,76 @@
 # Intent Relay
 
-**The open-source transaction, human-approval, and honest-recovery plane for AI agents working across real applications.**
+**Let AI agents change your business systems without blind writes or half-finished messes.**
 
-Every team putting AI agents near real tools hits the same wall: lock agents inside read-only sandboxes where they cannot finish real work, or hand them live API tokens and hope they never double-charge a customer, corrupt an order, or crash halfway through a five-tool chain. Intent Relay is being built as an open-source TypeScript execution layer, MCP/HTTP relay proxy, and self-hosted approval console to turn proposed agent actions into declarative effect contracts, cryptographically bound change previews, durable reconciliation runs, and bounded compensation — with zero blind writes, zero silent duplicates, and zero fake rollback promises.
+![Intent Relay: an agent's changes pass through a preview and approval checkpoint before reaching business apps (illustration)](docs/assets/cover.png)
 
-![Intent Relay: aspirational concept reference, not a product screenshot](assets/vision-concept.png)
+AI agents can now update stock, create orders, open tickets and send emails. Today a team has two bad choices: keep agents read-only, or hand them live keys and hope nothing goes wrong. When something does go wrong — a reply is lost, the third of five steps fails — nobody can say what actually happened, and people spend the night cleaning up by hand.
 
-## What Intent Relay Changes
+Intent Relay sits between the agent and your apps. Before anything changes, a person sees a plain preview of every record the agent will touch and approves exactly that; if the agent changes one number afterwards, the approval stops working. While the job runs, every step is saved, so a crash or a lost reply never causes a double order. If a later step fails, earlier steps are undone in reverse where that is honestly possible, and anything that cannot be undone (an email already sent) goes to a person with clear instructions instead of a fake "rolled back".
 
-- **Inspect before mutation:** Agents propose structured multi-step Change Plans; humans approve the exact target records, arguments, permissions, and preconditions. If a single field or upstream precondition shifts before commit, execution fails closed with a field-level diff.
-- **Admit and resolve uncertainty:** External APIs do not share a transaction manager. When a provider times out after send, Intent Relay marks the step `ambiguous`, reconciles against provider truth, and pauses for operator evidence instead of silently retrying or fabricating success.
-- **Recover honestly:** Reversible and compensatable steps run explicit reverse-order compensation on downstream failure; irreversible steps (like dispatching an external email or webhook) are never labeled "rolled back" and instead emit structured operator recovery guidance.
-- **Scale from SDK to self-hosted control plane:** Start as a zero-lock-in TypeScript library and MCP proxy, then deploy the self-hosted web approval console with per-tenant credential isolation and community-certified connector contracts ([12-month roadmap](ROADMAP.md)).
+**Who it is for:** developers and operations teams who run AI agents (through MCP or tool calling) against real systems, and the people who approve what those agents do.
 
-## Current Status
+**What works today:** the foundation is merged — a TypeScript library where every operation declares what it changes, what permissions it needs and whether it can be undone, plus approvals that are cryptographically tied to the exact arguments and checked before use.
 
-- **Stage:** `M0` contributor-ready baseline and `W1-T1` (TypeScript workspace, declarative operation contracts and SHA-256 approval binding, PR #14) merged; 10 contributor quests open (`tanduna/quests.json`, GitHub issues `#3`–`#12`); next: the rest of `v0.1` (`W1-T2` to `W3`).
-- **What `v0.1` proves first:** An end-to-end synthetic workflow (`inventory -> reservation -> draft order`) in TypeScript with declarative contracts, binding previews that invalidate on argument changes, disk-backed durable execution with reconciliation on ambiguous timeouts, and bounded compensation.
-- **Honesty note:** No finished production UI or live connector catalog exists yet; the image above is an AI-generated concept reference ([provenance](assets/README.md)), not a screenshot. Live progress is tracked in [PROGRESS.md](PROGRESS.md) and [GitHub issue #1](https://github.com/thepianistdirector/intent-relay/issues/1).
+**What does not exist yet:** the job runner, crash recovery, undo, the MCP guard, connectors for real apps and the approval web console. They are planned below and broken into small quests anyone can pick up.
 
-## 12-Month Trajectory
+**How you can help:** pick a quest on [Tanduna](https://tanduna.com/projects/intent-relay) or GitHub, write the failing test first, open a small pull request. Most quests take one focused session.
 
-| Quarter | Release | What Ships & What You Can Do |
-|---|---|---|
-| **Q1** | `v0.1` | TypeScript contract SDK, approval digest binding, partial-failure scenario pack, fault-injectable synthetic supplier-order workflow, durable execution & reconciliation, bounded compensation, CLI showcase. |
-| **Q2** | `v0.2` | Fail-closed MCP/HTTP relay proxy, Connector Conformance Kit (with dishonest-connector traps), credential redaction, and 5+ real sandbox-tested connectors. |
-| **Q3** | `v0.3` | Single-container self-hosted Approval Console (Web UI + HTTP API), multi-tenant policy & credential isolation, emergency kill switch, and parity across 3+ agent runtimes. |
-| **Q4** | `v1.0` | Continuous chaos & recovery drills, Open Recovery Commons catalog of 25–50+ conformance-certified connectors, Postgres-backed orchestrator mode, and immutable audit exports. |
+## Roadmap
+
+The full plan is in [ROADMAP.md](ROADMAP.md). In short:
+
+### Next 3 months (December 2026 – early March 2027)
+
+- **Month 1 — learn how things break.** Wave 1 *Write down how multi-app jobs fail* (Dec 9–15) and Wave 2 *A practice world you can break on purpose* (Dec 16–29): every common failure is written down as checked test data, and a fake supplier system (stock, reservations, draft orders, emails) runs locally and fails on command.
+- **Month 2 — preview, run and undo honestly.** Wave 3 *Show the change before it happens* (Dec 30–Jan 12), Wave 4 *Jobs that survive crashes and lost replies* (Jan 13–26) and Wave 5 *Honest undo and the first release* (Jan 27–Feb 9): readable previews and plan approvals, a crash-safe runner that checks the provider instead of guessing, reverse undo, and `npm run demo` as release v0.1.
+- **Month 3 — put it in front of real agents.** Wave 6 *Guard a real MCP server* (Feb 10–23) and Wave 7 *Prove connectors tell the truth* (Feb 24–Mar 9): an MCP proxy where agents read freely but cannot write without a bound approval, secret-free run exports, and a test kit that catches connectors that lie.
+
+### 12 months
+
+- **By March 2027:** run a multi-step agent job against a practice system, approve it from a readable preview, crash it, and watch it recover honestly; guard one MCP server so an agent cannot write without approval.
+- **By June 2027:** point Claude, Codex or any MCP client at real staging accounts (code hosting, issue trackers, payments in test mode, chat webhooks, SQL) where every write is previewed, approved and recoverable.
+- **By September 2027:** a whole team approves agent changes from a self-hosted web console, with team rules (reads auto-approved, two people for anything irreversible) and an emergency stop.
+- **By December 2027 (v1.0):** run agent workflows in production on 25–50 community-certified connectors, with recovery drills and audit exports.
+
+### 3 and 5 years
+
+- **2029:** the way Intent Relay describes an action's effects is an open format that MCP servers and agent frameworks ship by default; hundreds of certified connectors cover the tools most teams use; auditors accept its approval records.
+- **2031:** letting an agent write to a business system without a preview, a bound approval and an honest recovery path is seen as negligent as storing passwords in plain text. Half-finished agent jobs are recovered in minutes from a runbook, and small teams get the same safety as large ones for free.
+
+![How a failed job is undone: earlier steps are released in reverse, the unknown step is checked, and an email that cannot be unsent goes to a person (illustration)](docs/assets/recovery-flow.png)
 
 ## How to Run
 
 Requires Node.js `^22.12.0 || ^24.0.0 || >=26.0.0` (the `engines` range in `package.json`).
 
 ```bash
-# Clone the repository
 git clone https://github.com/thepianistdirector/intent-relay.git
 cd intent-relay
-
-# Install, typecheck and run the test suite
 npm ci
 npm run typecheck
 npm test
 
-# Repository hygiene and Tanduna quest catalog checks
+# Repository hygiene and quest catalogue checks
 node scripts/check-repo-hygiene.mjs
 node scripts/validate-quests.mjs --self-test
 node scripts/validate-quests.mjs
 ```
 
-The suite currently covers the `W1-T1` contract layer (operation contracts and approval binding). A runnable `npm run demo` of the synthetic supplier-order showcase is planned for `W3`.
+Today the tests cover the contract and approval layer. `npm run demo` arrives with release v0.1 (Wave 5).
 
 ## How to Contribute
 
-We welcome developers, SREs, ops/infra engineers, and connector maintainers contributing small, well-scoped vertical slices that ladder up to our 12-month roadmap — especially effect contracts, partial-failure fixtures, conformance checks, MCP proxy adapters, and approval UI components.
+1. **Pick a quest.** The next three months are published as seven waves of quests on [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay), mirrored in [tanduna/quests.json](tanduna/quests.json) and as GitHub issues labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest). Start with a quest whose `dependsOn` quests have all merged; in Wave 1 that is IR-Q11 (the failure-scenario format), then the scenario quests that build on it.
+2. **Read [CONTRIBUTING.md](CONTRIBUTING.md)** and the quest's "done when" list, allowed paths and check command.
+3. **Open a focused pull request:** failing test first, diff inside the allowed paths, before/after test output in the description.
 
-1. **Pick a quest via Tanduna or GitHub:**
-   - **Open now:** [IR-Q01](https://github.com/thepianistdirector/intent-relay/issues/3) (an irreversible webhook or Slack notification contract example), the only quest whose prerequisite (`W1-T1`) is on `main`. All 10 quests are also loaded on [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay) as unpublished drafts; they become claimable there once the maintainer publishes them.
-   - **Waiting on prerequisites:** IR-Q02 to IR-Q10 (GitHub issues `#4`–`#12`) each depend on a `v0.1` module (`W1-T2` to `W3-T2`) that is not on `main` yet; see `dependsOn` in [tanduna/quests.json](tanduna/quests.json). Do not start them until their prerequisite merges.
-2. **Read [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md):**
-   - Check the quest's acceptance criteria, scope paths, and test command before coding.
-3. **Open a focused GitHub PR:**
-   - Write a failing test or reproducible check first, keep your diff tightly scoped to the quest, and include exact before/after command output in your PR description.
-
-If you use a coding agent, give it one scoped quest, load [`.agents/skills/intent-relay-validation/SKILL.md`](.agents/skills/intent-relay-validation/SKILL.md), and verify every line and test result yourself before opening a PR.
+If you use a coding agent, give it one quest, load [`.agents/skills/intent-relay-validation/SKILL.md`](.agents/skills/intent-relay-validation/SKILL.md), and check every line and test result yourself before opening the PR.
 
 ## What We Do Not Promise
 
-- **No universal automatic rollback** and **no fake exactly-once execution** across external APIs: when a provider cannot prove whether an effect landed, Intent Relay surfaces the uncertainty and requires reconciliation.
-- **No shared credential pooling** and **no automatic production writes by default**: connector credentials stay owned by their operator, and irreversible actions require explicit policy and approval.
+- **No universal automatic rollback** and **no fake exactly-once execution** across external apps: when a provider cannot prove whether a change landed, Intent Relay says so and checks.
+- **No shared credential pooling** and **no automatic production writes by default.**
 
 ## Existing Work We Learn From
 
@@ -75,8 +78,8 @@ If you use a coding agent, give it one scoped quest, load [`.agents/skills/inten
 - [Temporal](https://docs.temporal.io/)
 - [ServiceNow Action Fabric](https://www.servicenow.com/platform/action-fabric.html)
 
-These are technical references, not partners or endorsements.
+These are technical references, not partners or endorsements. All images in this repository are AI-generated illustrations, not product screenshots ([details](docs/assets/IMAGES.md)).
 
 ## License
 
-Published under [GNU AGPL-3.0](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution terms and [BLOCKERS.md](BLOCKERS.md) for open owner decisions.
+[GNU AGPL-3.0](LICENSE). See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution terms and [BLOCKERS.md](BLOCKERS.md) for open owner decisions.
