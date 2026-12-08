@@ -15,7 +15,7 @@ Every team putting AI agents near real tools hits the same wall: lock agents ins
 
 ## Current Status
 
-- **Stage:** `M0` contributor-ready baseline merged; publishing contributor quests (`tanduna/quests.json`, GitHub issues `#3`–`#12`), next: implementing `v0.1` (`Q1` / `W1`–`W3`) in TypeScript.
+- **Stage:** `M0` contributor-ready baseline and `W1-T1` (TypeScript workspace, declarative operation contracts and SHA-256 approval binding, PR #14) merged; 10 contributor quests open (`tanduna/quests.json`, GitHub issues `#3`–`#12`); next: the rest of `v0.1` (`W1-T2` to `W3`).
 - **What `v0.1` proves first:** An end-to-end synthetic workflow (`inventory -> reservation -> draft order`) in TypeScript with declarative contracts, binding previews that invalidate on argument changes, disk-backed durable execution with reconciliation on ambiguous timeouts, and bounded compensation.
 - **Honesty note:** No finished production UI or live connector catalog exists yet; the image above is an AI-generated concept reference ([provenance](assets/README.md)), not a screenshot. Live progress is tracked in [PROGRESS.md](PROGRESS.md) and [GitHub issue #1](https://github.com/thepianistdirector/intent-relay/issues/1).
 
@@ -50,7 +50,7 @@ Once the `v0.1` TypeScript workspace lands in `W1`–`W3`, `npm ci && npm run ty
 We welcome developers, SREs, ops/infra engineers, and connector maintainers contributing small, well-scoped vertical slices that ladder up to our 12-month roadmap — especially effect contracts, partial-failure fixtures, conformance checks, MCP proxy adapters, and approval UI components.
 
 1. **Pick a quest via Tanduna or GitHub:**
-   - Browse [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay) (or inspect [tanduna/quests.json](tanduna/quests.json) directly), starting with [W1-T1 on Tanduna](https://tanduna.com/p/intent-relay/tasks/tsk_008dcae410ef951971030363f82adef9) or any open GitHub issue labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) / [`good first issue`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Agood+first+issue).
+   - Browse [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay) (or inspect [tanduna/quests.json](tanduna/quests.json) directly), starting with [IR-Q01](https://github.com/thepianistdirector/intent-relay/issues/3), which builds directly on the merged contract layer, or any open GitHub issue labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) / [`good first issue`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Agood+first+issue).
 2. **Read [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md):**
    - Check the quest's acceptance criteria, scope paths, and test command before coding.
 3. **Open a focused GitHub PR:**
