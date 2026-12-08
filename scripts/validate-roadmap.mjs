@@ -57,6 +57,40 @@ export function validateRoadmap(d) {
   return errors;
 }
 
+// Checks tanduna/quarter-plan.json: six waves of 8-12 quests (50-70 in total), every quest known to
+// tanduna/quests.json exactly once, and every dependency placed in the same or an earlier wave.
+export function validateQuarterPlan(plan, quests) {
+  const errors = [];
+  const byId = new Map(quests.map((q) => [q.id, q]));
+  if (!Array.isArray(plan?.waves) || plan.waves.length !== 6) return ["quarter-plan: must have exactly 6 waves"];
+  const waveOf = new Map();
+  let total = 0;
+  plan.waves.forEach((w, i) => {
+    const where = `quarter-plan.waves[${i}]`;
+    if (typeof w?.name !== "string" || !w.name.startsWith(`Wave ${i + 1} · `)) errors.push(`${where}.name: must start with "Wave ${i + 1} · "`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(w?.start ?? "") || !/^\d{4}-\d{2}-\d{2}$/.test(w?.end ?? "")) errors.push(`${where}: start and end must be YYYY-MM-DD`);
+    const qs = Array.isArray(w?.quests) ? w.quests : [];
+    if (qs.length < 8 || qs.length > 12) errors.push(`${where}: has ${qs.length} quests, needs 8 to 12`);
+    total += qs.length;
+    for (const q of qs) {
+      if (!byId.has(q?.id)) errors.push(`${where}: unknown quest ${JSON.stringify(q?.id)}`);
+      if (typeof q?.taskId !== "string" || !q.taskId.startsWith("tsk_")) errors.push(`${where}: ${q?.id} needs a Tanduna taskId`);
+      if (waveOf.has(q?.id)) errors.push(`${where}: ${q?.id} appears twice`);
+      waveOf.set(q?.id, i);
+    }
+  });
+  if (total < 50 || total > 70) errors.push(`quarter-plan: ${total} quests, needs 50 to 70`);
+  for (const [id, i] of waveOf) {
+    for (const dep of byId.get(id)?.dependsOn ?? []) {
+      if (!waveOf.has(dep)) errors.push(`quarter-plan: ${id} depends on ${dep}, which is not in the plan`);
+      else if (waveOf.get(dep) > i) errors.push(`quarter-plan: ${id} (wave ${i + 1}) depends on ${dep} (wave ${waveOf.get(dep) + 1})`);
+    }
+  }
+  return errors;
+}
+
+const readJson = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
+
 function selfTest() {
   const good = JSON.parse(readFileSync(new URL("../tanduna/roadmap.json", import.meta.url), "utf8"));
   const cases = [
@@ -76,18 +110,39 @@ function selfTest() {
       console.error(`self-test "${name}" did not report "${expect}": ${JSON.stringify(errs)}`);
     }
   }
+  const plan = readJson("../tanduna/quarter-plan.json");
+  const quests = readJson("../tanduna/quests.json").quests;
+  const planCases = [
+    ["five waves", (p) => p.waves.pop(), "exactly 6 waves"],
+    ["duplicate quest", (p) => p.waves[1].quests.push(structuredClone(p.waves[0].quests[0])), "appears twice"],
+    ["unknown quest", (p) => (p.waves[2].quests[0].id = "IR-Q99"), "unknown quest"],
+    ["dependency later", (p) => p.waves[0].quests.push(p.waves[5].quests.shift()), "depends on"],
+    ["small wave", (p) => p.waves[3].quests.splice(0, 2), "needs 8 to 12"],
+  ];
+  for (const [name, mutate, expect] of planCases) {
+    const p = structuredClone(plan);
+    mutate(p);
+    const errs = validateQuarterPlan(p, quests);
+    if (!errs.some((e) => e.includes(expect))) {
+      failed++;
+      console.error(`self-test "${name}" did not report "${expect}": ${JSON.stringify(errs)}`);
+    }
+  }
   if (failed) process.exit(1);
-  console.log(`roadmap validator self-test: ${cases.length} cases passed`);
+  console.log(`roadmap validator self-test: ${cases.length + planCases.length} cases passed`);
 }
 
 if (process.argv.includes("--self-test")) {
   selfTest();
 } else {
   const d = JSON.parse(readFileSync(new URL("../tanduna/roadmap.json", import.meta.url), "utf8"));
-  const errs = validateRoadmap(d);
+  const errs = [
+    ...validateRoadmap(d),
+    ...validateQuarterPlan(readJson("../tanduna/quarter-plan.json"), readJson("../tanduna/quests.json").quests),
+  ];
   if (errs.length) {
     for (const e of errs) console.error(e);
     process.exit(1);
   }
-  console.log("tanduna/roadmap.json is valid");
+  console.log("tanduna/roadmap.json and tanduna/quarter-plan.json are valid");
 }

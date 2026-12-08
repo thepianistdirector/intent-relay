@@ -38,6 +38,8 @@ An AI agent talking to an MCP server through Intent Relay reads freely but canno
 - **Wave 6 · Guard a real MCP server (Feb 10–23).** Done when agents cannot change anything through MCP without a bound approval. Quests: IR-Q09 intercept MCP tool calls; IR-Q41 tool-to-contract config; IR-Q42 approve from the command line; IR-Q43 MCP proxy with a sample server; IR-Q44 secret-free run exports; IR-Q45 guide to guarding your MCP server.
 - **Wave 7 · Prove connectors tell the truth (Feb 24–Mar 9).** Done when one command tries to trick a connector and reports pass or fail. Quests: IR-Q46 connector test kit; IR-Q07 a dishonest connector the kit must catch; IR-Q47 readable test report; IR-Q48 generic HTTP connector; IR-Q49 connector guide and template.
 
+Three new quests were added on December 8 and published on Tanduna: IR-Q50 (a plain-words glossary, Wave 1), IR-Q51 (measure how much time the MCP guard adds, Wave 6) and IR-Q52 (run the connector test kit on every pull request, Wave 7). The shared two-week calendar for the same 50 quests (six waves, Dec 8 – Mar 1) is in [tanduna/quarter-plan.json](tanduna/quarter-plan.json); Tanduna moves to it once its re-plan feature ships.
+
 Later quests already drafted: IR-Q08 (approval inbox HTTP API) and IR-Q10 (approval card renderer) belong to the console work in the third quarter.
 
 ---

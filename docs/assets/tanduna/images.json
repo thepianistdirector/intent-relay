@@ -1,0 +1,19 @@
+[
+  {
+    "file": "cover.jpg",
+    "altText": "An agent's changes pass through a preview card and approval checkpoint before reaching inventory, order, ticket and payment apps; one change waits, one is stopped.",
+    "cover": true
+  },
+  {
+    "file": "approval-preview.jpg",
+    "altText": "A change-preview card bound by a padlock, with one highlighted field showing a value that changed after approval, and approve and reject actions."
+  },
+  {
+    "file": "recovery-flow.jpg",
+    "altText": "A failed three-step job: earlier steps are released in reverse, the uncertain step is checked, and an email that cannot be unsent goes to a person's inbox tray."
+  },
+  {
+    "file": "control-console.jpg",
+    "altText": "A self-hosted console with a step timeline, a queue of approval cards and an emergency stop button."
+  }
+]

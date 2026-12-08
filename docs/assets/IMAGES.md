@@ -27,3 +27,7 @@ All images here are AI-generated illustrations, not product screenshots. They co
 **Alt text:** A self-hosted console with a step timeline, a queue of approval cards and an emergency stop button.
 
 **Prompt:** A large freestanding monitor displays a self-hosted control console. On the left, a vertical step timeline has teal dots, one amber dot and one coral failure dot. On the right, a small queue of overlapping approval cards. Below, a prominent round amber emergency stop button on a raised collar. Keep the button face blank. Wide landscape flat-vector illustration with subtle isometric depth for Intent Relay. Deep navy #0E1A2B background, rounded geometry, restrained soft glow, generous negative space. Teal #2EC4B6 for approved paths, amber #F4A259 for paused states, coral #E5534B exclusively for failure. Calm, trustworthy. No text, letters, numbers, readable glyphs, logos, familiar product UIs, people, faces or hands. Use blank bars and simple pictograms.
+
+## Tanduna copies
+
+`docs/assets/tanduna/` holds 1600-pixel-wide JPEG copies of the same four images (made with macOS `sips`, quality 70) for the Tanduna project page. `docs/assets/tanduna/images.json` lists each file with its alt text; the cover comes first.
