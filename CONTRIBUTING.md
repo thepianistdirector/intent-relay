@@ -1,30 +1,42 @@
 # Contributing to Intent Relay
 
-Start with [the project on Tanduna](https://tanduna.com/projects/intent-relay) and select one [saved task](TASKS.md). Discuss your intended result before starting overlapping work. GitHub holds source and reviewable patches; Tanduna holds the community's task revisions and decisions.
+Thank you for helping build an honest, inspectable execution layer for AI agents.
 
-## Before your agent starts
+You can contribute either through **[Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay)** or directly via a **GitHub Pull Request**. GitHub holds the source code, CI checks, and review history; Tanduna coordinates quests and contributor workflows.
 
-Use the exact repository, base commit and task revision in the accepted brief. The current planning baseline is `main` at `9710751a9ce5fdfe97cbcbed598075bf492c30df`. Later tasks must be rebound to the real integrated prerequisite code. Do not silently substitute current HEAD, invent a missing harness or treat a branch name as an immutable base.
+## Finding Something to Work On
 
-Read both public, standalone skills:
+1. Check the open GitHub issues labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) (and [`good first issue`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Agood+first+issue) for self-contained starter tasks).
+2. Review [ROADMAP.md](ROADMAP.md) and [PROGRESS.md](PROGRESS.md) to see the current milestone and active branches.
+3. Comment on the issue before starting larger work so contributors do not duplicate effort.
 
-1. [Tanduna contribution protocol](https://raw.githubusercontent.com/thepianistdirector/context-harbor/a288bac1ff8bf87fe382ee6bf15ace4c0a090cbd/.agents/skills/tanduna-contribution/SKILL.md).
-2. [Intent Relay validation](https://raw.githubusercontent.com/thepianistdirector/intent-relay/9710751a9ce5fdfe97cbcbed598075bf492c30df/.agents/skills/intent-relay-validation/SKILL.md).
+## Development Workflow
 
-The links are pinned to Git commits and require no account. Save each as `SKILL.md` in the matching named skill folder used by your agent, or ask your agent to read the linked Markdown directly. Reading does not require installing or executing a downloaded script. These skills are covered by the hosting repositories' AGPL-3.0 licenses.
+1. **Fork and branch from `main`:** Keep each PR scoped to one quest or one vertical slice (target under ~500 changed lines).
+2. **Test first:** Add a failing test or reproducible validation check before implementing the change, then make the smallest change that turns it green.
+3. **Follow domain invariants:** Read [`.agents/skills/intent-relay-validation/SKILL.md`](.agents/skills/intent-relay-validation/SKILL.md):
+   - Declare operation permissions, preconditions, and reversibility class (`reversible`, `compensatable`, or `irreversible`) explicitly.
+   - Ensure approvals bind to exact arguments and preconditions and invalidate on any mutation.
+   - Distinguish timeout-before-send, ambiguous post-commit timeout (reconcile required), duplicate delivery, and irreversible actions.
+   - Never claim an irreversible effect was rolled back.
+4. **Verify locally and in CI:**
+   - Run the quest's stated test command and repository hygiene checks (`node scripts/check-repo-hygiene.mjs`, plus `npm run typecheck && npm test` once the TypeScript workspace is initialized).
+   - Keep failed or unrun checks visible in your PR summary; never self-report skipped checks as passing.
+5. **Open a PR:** Include:
+   - What problem or quest the PR addresses (link the issue number or Tanduna quest ID).
+   - Exact acceptance command plus observed output before and after your change.
+   - Any follow-ups intentionally left out of scope.
 
-The preferred model and explicit fallback are listed for every task. Lucas permits GPT-6 Astra and Claude Fable 5.1 as mutual fallbacks for these tasks, using the specified Medium or High effort. Do not substitute another model or lower effort without a new maintainer decision. Record model/effort information exposed by the actual runtime, and clearly mark any contributor-only declaration or unavailable proof.
+## Using Coding Agents
 
-## Execute and request acceptance
+Coding agents are welcome here under the same quality bar as human contributors:
 
-Work in an isolated branch or fork with the saved allowed/excluded paths. Follow that task's testing procedure; keep failed and unrun checks visible. Design and playtest tasks use a reproducible manual protocol. Implementation tasks need real functional checks in the chosen stack plus runtime evidence. The baseline Git commands check identity and patch hygiene, not product behavior.
+- Read [AGENTS.md](AGENTS.md) and [`.agents/skills/intent-relay-validation/SKILL.md`](.agents/skills/intent-relay-validation/SKILL.md) before making changes.
+- Give the agent one narrow quest and verify its tests and diff yourself.
+- Accepted, well-tested work matters more than generated volume.
 
-Submit the scoped patch or artifact, task ID/revision, base and result references, skill versions, model evidence and a criterion-by-criterion result report. The maintainer reviews and reproduces the relevant evidence before recording acceptance. Missing skills, a non-permitted model, unresolved required evidence or failed criteria cannot be converted into a passing contribution by self-reporting success.
+## Security, Privacy, and Licensing
 
-If a prerequisite, scope, baseline or validation procedure is missing, explain the concrete gap and request a revised task before execution. Do not erase old task or review history. Changing execution instructions requires renewed review of the affected revision.
-
-## Contribution boundaries
-
-Keep credentials and private data out of prompts, artifacts and commits. Label generated concepts, simulated results, actual observations and unrun checks accurately. A planning task does not authorize purchases, account changes, live messages, merge or deployment.
-
-Contribute material you have the right to publish under [AGPL-3.0](LICENSE), with attribution and third-party license records. Initial stewardship remains with the repository owner while founding maintainers are recruited. Accepted contributions matter; tokens spent do not automatically confer control, equity or voting rights.
+- **No secrets:** Never put credentials, API keys, private customer data, or live production tokens into code, fixtures, logs, or PR descriptions. Connector tests must use synthetic fixtures or isolated sandbox accounts.
+- **License:** All contributions are licensed under [GNU AGPL-3.0](LICENSE). Only contribute material you have the right to publish under AGPL-3.0, and document third-party dependency licenses before adding new packages.
+- **Governance:** Initial stewardship sits with the repository owner while founding maintainers are established.
