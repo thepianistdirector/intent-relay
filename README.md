@@ -30,27 +30,33 @@ Every team putting AI agents near real tools hits the same wall: lock agents ins
 
 ## How to Run
 
-Requires Node.js 22+.
+Requires Node.js `^22.12.0 || ^24.0.0 || >=26.0.0` (the `engines` range in `package.json`).
 
 ```bash
 # Clone the repository
 git clone https://github.com/thepianistdirector/intent-relay.git
 cd intent-relay
 
-# Run repository hygiene and Tanduna quest catalog checks
+# Install, typecheck and run the test suite
+npm ci
+npm run typecheck
+npm test
+
+# Repository hygiene and Tanduna quest catalog checks
 node scripts/check-repo-hygiene.mjs
 node scripts/validate-quests.mjs --self-test
 node scripts/validate-quests.mjs
 ```
 
-Once the `v0.1` TypeScript workspace lands in `W1`–`W3`, `npm ci && npm run typecheck && npm test` will execute the full test suite and `npm run demo` will run the synthetic supplier-order showcase.
+The suite currently covers the `W1-T1` contract layer (operation contracts and approval binding). A runnable `npm run demo` of the synthetic supplier-order showcase is planned for `W3`.
 
 ## How to Contribute
 
 We welcome developers, SREs, ops/infra engineers, and connector maintainers contributing small, well-scoped vertical slices that ladder up to our 12-month roadmap — especially effect contracts, partial-failure fixtures, conformance checks, MCP proxy adapters, and approval UI components.
 
 1. **Pick a quest via Tanduna or GitHub:**
-   - Browse [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay) (or inspect [tanduna/quests.json](tanduna/quests.json) directly), starting with [IR-Q01](https://github.com/thepianistdirector/intent-relay/issues/3), which builds directly on the merged contract layer, or any open GitHub issue labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) / [`good first issue`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Agood+first+issue).
+   - **Open now:** [IR-Q01](https://github.com/thepianistdirector/intent-relay/issues/3) (a fourth operation contract example), the only quest whose prerequisite (`W1-T1`) is on `main`. It is also published on [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay).
+   - **Waiting on prerequisites:** IR-Q02 to IR-Q10 (GitHub issues `#4`–`#12`) each depend on a `v0.1` module (`W1-T2` to `W3-T2`) that is not on `main` yet; see `dependsOn` in [tanduna/quests.json](tanduna/quests.json). Do not start them until their prerequisite merges.
 2. **Read [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md):**
    - Check the quest's acceptance criteria, scope paths, and test command before coding.
 3. **Open a focused GitHub PR:**

@@ -13,7 +13,7 @@ Recorded by Lucas on 2026-12-08 via `owner-model`:
 
 ## Stack & Conventions
 
-- **Runtime & Language:** TypeScript (strict mode) on Node.js 22+, tested with Vitest.
+- **Runtime & Language:** TypeScript (strict mode) on Node.js `^22.12.0 || ^24.0.0 || >=26.0.0`, tested with Vitest.
 - **License:** GNU AGPL-3.0 (`LICENSE`). Do not alter license text. Every third-party dependency must be AGPL-3.0 compatible and vetted before adoption.
 - **Language:** Code, docs, issues, PRs, and commit messages in English.
 - **Domain Invariants:** Follow [.agents/skills/intent-relay-validation/SKILL.md](.agents/skills/intent-relay-validation/SKILL.md):

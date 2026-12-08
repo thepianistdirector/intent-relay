@@ -20,7 +20,7 @@ You can contribute either through **[Intent Relay on Tanduna](https://tanduna.co
    - Distinguish timeout-before-send, ambiguous post-commit timeout (reconcile required), duplicate delivery, and irreversible actions.
    - Never claim an irreversible effect was rolled back.
 4. **Verify locally and in CI:**
-   - Run the quest's stated test command and repository hygiene checks (`node scripts/check-repo-hygiene.mjs`, plus `npm run typecheck && npm test` once the TypeScript workspace is initialized).
+   - Run the quest's stated test command and repository hygiene checks (`npm ci && npm run typecheck && npm test` and `node scripts/check-repo-hygiene.mjs`).
    - Keep failed or unrun checks visible in your PR summary; never self-report skipped checks as passing.
 5. **Open a PR:** Include:
    - What problem or quest the PR addresses (link the issue number or Tanduna quest ID).
