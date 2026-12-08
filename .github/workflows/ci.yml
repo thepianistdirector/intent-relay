@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, ready_for_review, labeled]
+    types: [labeled]
   workflow_dispatch:
 
 permissions:
@@ -12,12 +12,10 @@ jobs:
   verify:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      github.event.action == 'opened' ||
-      github.event.action == 'ready_for_review' ||
       (github.event.action == 'labeled' && github.event.label.name == 'ready-to-merge')
     # Temporary fallback to free public ubuntu-latest while InstaBox daily start
     # quota (500/day UTC) is exhausted (job 147498006304 refused on 2026-12-08;
-    # see BLOCKERS.md). Avoids synchronize/push triggers.
+    # see BLOCKERS.md). Runs only on ready-to-merge label or manual dispatch.
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
