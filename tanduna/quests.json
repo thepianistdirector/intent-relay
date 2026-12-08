@@ -27,10 +27,9 @@
       ],
       "testCommand": "npm run typecheck && npm test -- tests/contracts.test.ts",
       "expectedDeliverable": "A focused PR adding the notification operation contract module and passing unit tests.",
-      "dependsOn": [
-        "W1-T1"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/3"
+      "dependsOn": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/3",
+      "prerequisiteMilestone": "W1-T1 (merged in PR #14)"
     },
     {
       "id": "IR-Q11",
@@ -516,6 +515,7 @@
       "expectedDeliverable": "A PR adding the scenario-to-fault bridge and tests.",
       "dependsOn": [
         "IR-Q22",
+        "IR-Q02",
         "IR-Q12",
         "IR-Q13",
         "IR-Q14",
@@ -757,7 +757,8 @@
       "objective": "If the process dies, the log is the only truth left. Each change is written atomically so a crash never leaves a half-written record.",
       "work": [
         "Add an append-only JSON-lines run log with write-to-temp-then-rename and fsync.",
-        "Reading the log rebuilds the run state through the transition function from IR-Q29."
+        "Reading the log rebuilds the run state through the transition function from IR-Q29.",
+        "Each record of a committed or failed step carries the provider evidence it was based on (a provider receipt id or the reconcile answer), or an explicit `evidence: null`."
       ],
       "acceptanceCriteria": [
         "A record is either fully present or absent after a simulated crash mid-write.",
@@ -822,7 +823,7 @@
       "objective": "A crash in the middle of a job must not double-order stock. Resuming reads the log and continues from the first step that is not known to be done.",
       "work": [
         "Add `DurableRunner.resume(runId)` that rebuilds state from the log and continues.",
-        "Steps logged as committed are never re-sent."
+        "Steps logged as committed are never re-sent; a step logged as sending or ambiguous is reconciled through IR-Q33 before anything else."
       ],
       "acceptanceCriteria": [
         "Killing the runner after each step in turn and resuming always ends with each effect applied exactly once in the fake services.",
@@ -835,7 +836,8 @@
       "testCommand": "npm run typecheck && npm test -- tests/engine/resume.test.ts",
       "expectedDeliverable": "A PR adding crash resume and tests.",
       "dependsOn": [
-        "IR-Q31"
+        "IR-Q33",
+        "IR-Q34"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/40"
     },
@@ -855,12 +857,13 @@
         "Move to committed or failed only on the provider's answer; if reconcile is manual, move to waiting-for-a-person."
       ],
       "acceptanceCriteria": [
-        "With `fail_after_apply` the step ends committed with no duplicate effect.",
+        "Driven through `DurableRunner.run`, with `fail_after_apply` the step ends committed with no duplicate effect.",
         "With `fail_before_apply` the step is retried safely once and committed.",
         "A manual-reconcile contract ends waiting for a person, not committed."
       ],
       "scopePaths": [
         "src/engine/reconcile.ts",
+        "src/engine/runner.ts",
         "tests/engine/reconcile.test.ts"
       ],
       "testCommand": "npm run typecheck && npm test -- tests/engine/reconcile.test.ts",
@@ -882,7 +885,7 @@
       ],
       "objective": "Approval happened minutes ago; the world may have moved. The runner re-reads the facts the plan depends on and stops if they no longer hold.",
       "work": [
-        "Before each commit, evaluate the step's preconditions against fresh provider reads.",
+        "Before each commit, evaluate the step's preconditions against fresh provider reads, on the shared execution path used by both fresh and resumed runs.",
         "On mismatch, stop the run and require a new preview and approval."
       ],
       "acceptanceCriteria": [
@@ -896,7 +899,7 @@
       "testCommand": "npm run typecheck && npm test -- tests/engine/preconditions.test.ts",
       "expectedDeliverable": "A PR adding pre-write precondition checks and tests.",
       "dependsOn": [
-        "IR-Q31"
+        "IR-Q33"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/42"
     },
@@ -912,13 +915,14 @@
       ],
       "objective": "Auditors and operators need to check a run without trusting the process that wrote it. The verifier replays a log and flags impossible histories.",
       "work": [
-        "Add `verifyRunLog(path)` that replays a log, checks every transition and checks that no idempotent step increased provider mutation counts twice.",
+        "Add `verifyRunLog(path)` that replays a log and checks every transition and that each idempotency key is committed at most once in the log.",
+        "Report steps without provider evidence as `unverified`: a local log alone cannot prove the provider applied a change once.",
         "Expose it as `npm run verify-run -- <path>`."
       ],
       "acceptanceCriteria": [
         "A log jumping from ambiguous to committed without a reconcile record is rejected.",
-        "A valid multi-crash log passes.",
-        "Tests cover valid, corrupted and dishonest logs."
+        "A committed step whose record has no provider evidence is reported as `unverified`, never as proven.",
+        "A valid multi-crash log passes; tests cover valid, corrupted and dishonest logs."
       ],
       "scopePaths": [
         "src/engine/verify.ts",
@@ -928,7 +932,8 @@
       "testCommand": "npm run typecheck && npm test -- tests/engine/verify.test.ts",
       "expectedDeliverable": "A PR adding the run-log verifier and tests.",
       "dependsOn": [
-        "IR-Q30"
+        "IR-Q30",
+        "IR-Q33"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/7"
     },
@@ -1006,7 +1011,7 @@
       "objective": "Real orders have many lines. If line 3 fails, only lines 1 and 2 should be released, and stock must end exactly where it started.",
       "work": [
         "Add a compensation recipe for multi-line reservations that releases only committed lines in reverse order.",
-        "Emit a human task if any line is irreversible."
+        "Emit a `HumanRecoveryTask` (from IR-Q36) if any line is irreversible."
       ],
       "acceptanceCriteria": [
         "A three-line order failing on line 3 releases lines 2 and 1 and leaves line 3 untouched.",
@@ -1019,7 +1024,8 @@
       "testCommand": "npm run typecheck && npm test -- tests/compensation/multi-line.test.ts",
       "expectedDeliverable": "A PR adding the multi-line compensation recipe and tests.",
       "dependsOn": [
-        "IR-Q35"
+        "IR-Q35",
+        "IR-Q36"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/8"
     },
@@ -1083,8 +1089,11 @@
       "dependsOn": [
         "IR-Q32",
         "IR-Q33",
+        "IR-Q34",
         "IR-Q36",
-        "IR-Q26"
+        "IR-Q37",
+        "IR-Q26",
+        "IR-Q23"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/46"
     },
@@ -1168,7 +1177,7 @@
       ],
       "acceptanceCriteria": [
         "An unregistered tool is refused and the downstream handler is not called.",
-        "A registered write without approval returns a preview and does not run.",
+        "A registered write without approval returns the structured preview from IR-Q25 and does not run.",
         "A registered write with a valid bound approval runs exactly once."
       ],
       "scopePaths": [
@@ -1178,6 +1187,7 @@
       "testCommand": "npm run typecheck && npm test -- tests/mcp/interceptor.test.ts",
       "expectedDeliverable": "A PR adding the MCP interceptor and tests.",
       "dependsOn": [
+        "IR-Q25",
         "IR-Q27"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/11"
@@ -1516,9 +1526,12 @@
       "testCommand": "npm run typecheck && npm test -- tests/server.test.ts",
       "expectedDeliverable": "A PR adding the self-hosted approval inbox HTTP server module and integration tests.",
       "dependsOn": [
-        "W3-T2"
+        "IR-Q25",
+        "IR-Q27",
+        "IR-Q31"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/10"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/10",
+      "prerequisiteMilestone": "W3-T2"
     },
     {
       "id": "IR-Q10",
@@ -1543,9 +1556,12 @@
       "testCommand": "npm run typecheck && npm test -- tests/ui.test.ts",
       "expectedDeliverable": "A focused PR adding the XSS-safe approval card renderer and unit tests.",
       "dependsOn": [
-        "W2-T2"
+        "IR-Q25",
+        "IR-Q04",
+        "IR-Q36"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/12"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/12",
+      "prerequisiteMilestone": "W2-T2"
     }
   ],
   "waves": [
@@ -1571,7 +1587,7 @@
       "number": 4,
       "key": "wave-4",
       "name": "Jobs that survive crashes and lost replies",
-      "doneWhen": "A multi-step job can crash or lose a reply at any point and resume without repeating a change or claiming one it cannot prove."
+      "doneWhen": "A multi-step job can crash or lose a reply at any point and resumes by checking the provider, never repeating a change or claiming one it cannot prove."
     },
     {
       "number": 5,

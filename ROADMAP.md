@@ -2,7 +2,7 @@
 
 ## What changes for the people who use it
 
-Teams that let AI agents act on real systems today choose between agents that cannot finish real work and agents that can double-charge a customer, corrupt an order or stop halfway through a five-step job with nobody able to say what happened. **Intent Relay ends blind agent writes and silent half-finished jobs.** A person sees and approves the exact change; the approval breaks if the agent alters anything; a crash or lost reply never repeats a change; and failures are undone honestly or handed to a person with clear steps.
+Teams that let AI agents act on real systems today choose between agents that cannot finish real work and agents that can double-charge a customer, corrupt an order or stop halfway through a five-step job with nobody able to say what happened. **Intent Relay ends blind agent writes and silent half-finished jobs.** A person sees and approves the exact change; the approval breaks if the agent alters anything; after a crash or lost reply the provider is checked before any retry, and a person decides when the outcome stays unknown; and failures are undone honestly or handed to a person with clear steps.
 
 Owner decisions behind this roadmap: `2026-12-08-intent-relay-intent-relay-north-star-e6b079`, `2026-12-08-intent-relay-intent-relay-ambition-104ec6`, `2026-12-08-intent-relay-intent-relay-audience-18e464`, `2026-12-08-intent-relay-intent-relay-first-release-b92d7e`, `2026-12-08-intent-relay-intent-relay-out-of-scope-d14daa`.
 
@@ -28,7 +28,7 @@ We write down every common way a multi-app job fails, then build a practice worl
 A person approves a readable plan; the runner survives crashes and lost replies by checking the provider instead of guessing; failures are undone in reverse or handed to a person. The month ends with release v0.1 and a ten-minute demo.
 
 - **Wave 3 · Show the change before it happens (Dec 30–Jan 12).** Done when a person reads every record a plan touches and any later edit voids the approval. Quests: IR-Q24 plan with one fingerprint; IR-Q25 change preview; IR-Q26 terminal and Markdown preview; IR-Q27 plan approval; IR-Q04 which field changed; IR-Q28 preview JSON Schema.
-- **Wave 4 · Jobs that survive crashes and lost replies (Jan 13–26).** Done when a job can crash or lose a reply anywhere and resume without repeating or inventing a change. Quests: IR-Q29 step states; IR-Q30 crash-safe run log; IR-Q31 step-by-step runner; IR-Q32 resume after crash; IR-Q33 check the provider on lost replies; IR-Q34 re-check facts before each write; IR-Q05 verify a saved run log.
+- **Wave 4 · Jobs that survive crashes and lost replies (Jan 13–26).** Done when a job can crash or lose a reply anywhere and resumes by checking the provider, never repeating or inventing a change. Quests: IR-Q29 step states; IR-Q30 crash-safe run log; IR-Q31 step-by-step runner; IR-Q32 resume after crash; IR-Q33 check the provider on lost replies; IR-Q34 re-check facts before each write; IR-Q05 verify a saved run log.
 - **Wave 5 · Honest undo and the first release (Jan 27–Feb 9).** Done when failures are undone or handed to a person and `npm run demo` tells the whole story (v0.1). Quests: IR-Q35 reverse undo; IR-Q36 hand irreversible steps to a person; IR-Q06 multi-line order undo; IR-Q37 plain incident report; IR-Q38 ten-minute demo; IR-Q39 v0.1 acceptance suite; IR-Q40 getting-started guide.
 
 ### Month 3 — put it in front of real agents

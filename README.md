@@ -6,9 +6,9 @@
 
 AI agents can now update stock, create orders, open tickets and send emails. Today a team has two bad choices: keep agents read-only, or hand them live keys and hope nothing goes wrong. When something does go wrong — a reply is lost, the third of five steps fails — nobody can say what actually happened, and people spend the night cleaning up by hand.
 
-Intent Relay sits between the agent and your apps. Before anything changes, a person sees a plain preview of every record the agent will touch and approves exactly that; if the agent changes one number afterwards, the approval stops working. While the job runs, every step is saved, so a crash or a lost reply never causes a double order. If a later step fails, earlier steps are undone in reverse where that is honestly possible, and anything that cannot be undone (an email already sent) goes to a person with clear instructions instead of a fake "rolled back".
+Intent Relay sits between the agent and your apps. Before anything changes, a person sees a plain preview of every record the agent will touch and approves exactly that; if the agent changes one number afterwards, the approval stops working. While the job runs, every step will be saved; after a crash or a lost reply, Intent Relay checks with the app before retrying, and asks a person when it still cannot tell what happened, instead of risking a double order. If a later step fails, earlier steps are undone in reverse where that is honestly possible, and anything that cannot be undone (an email already sent) goes to a person with clear instructions instead of a fake "rolled back".
 
-**Who it is for:** developers and operations teams who run AI agents (through MCP or tool calling) against real systems, and the people who approve what those agents do.
+**Who it is for:** developers and operations teams whose AI agents call external business apps, and the people who approve what those agents do.
 
 **What works today:** the foundation is merged — a TypeScript library where every operation declares what it changes, what permissions it needs and whether it can be undone, plus approvals that are cryptographically tied to the exact arguments and checked before use.
 
@@ -24,7 +24,7 @@ The full plan is in [ROADMAP.md](ROADMAP.md). In short:
 
 - **Month 1 — learn how things break.** Wave 1 *Write down how multi-app jobs fail* (Dec 9–15) and Wave 2 *A practice world you can break on purpose* (Dec 16–29): every common failure is written down as checked test data, and a fake supplier system (stock, reservations, draft orders, emails) runs locally and fails on command.
 - **Month 2 — preview, run and undo honestly.** Wave 3 *Show the change before it happens* (Dec 30–Jan 12), Wave 4 *Jobs that survive crashes and lost replies* (Jan 13–26) and Wave 5 *Honest undo and the first release* (Jan 27–Feb 9): readable previews and plan approvals, a crash-safe runner that checks the provider instead of guessing, reverse undo, and `npm run demo` as release v0.1.
-- **Month 3 — put it in front of real agents.** Wave 6 *Guard a real MCP server* (Feb 10–23) and Wave 7 *Prove connectors tell the truth* (Feb 24–Mar 9): an MCP proxy where agents read freely but cannot write without a bound approval, secret-free run exports, and a test kit that catches connectors that lie.
+- **Month 3 — put it in front of real agents.** Wave 6 *Guard a real MCP server* (Feb 10–23) and Wave 7 *Prove connectors tell the truth* (Feb 24–Mar 9): a proxy for the Model Context Protocol (MCP, the common way agents connect to tools) where agents read freely but cannot write without a bound approval, secret-free run exports, and a test kit that catches connectors that lie.
 
 ### 12 months
 
