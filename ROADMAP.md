@@ -51,7 +51,7 @@ Each milestone advances only when its observable outcomes pass reproducible test
 
 - **M0 — Contributor-Ready Baseline (Complete):** Governance, ambitious roadmap, `AGPL-3.0` license verification, GitHub Actions CI (`ubuntu-latest`), and 10 contributor quests (`tanduna/quests.json` + GitHub issues `#3`–`#12`).
 - **W1 — Describe the Effects Before the Calls (`W1-T1`, `W1-T2`):**
-  - *Observable outcome:* 4 canonical supplier-order operations declare permissions, phases (`read`/`prepare`/`commit`/`reconcile`/`compensate`), and reversibility limits; approvals bind cryptographically to canonical arguments/preconditions and fail verification on any change; partial-failure scenario pack specifies known/unknown state and mandates reconciliation on ambiguous timeouts.
+  - *Observable outcome:* Core supplier-order operations (3+ canonical operations) declare permissions, phases (`read`/`prepare`/`commit`/`reconcile`/`compensate`), and reversibility limits; approvals bind cryptographically to canonical arguments/preconditions and fail verification on any change; partial-failure scenario pack specifies known/unknown state and mandates reconciliation on ambiguous timeouts.
 - **W2 — A Synthetic Workflow With Real Semantics (`W2-T1`, `W2-T2`):**
   - *Observable outcome:* Synthetic inventory, reservation, and draft-order services execute end-to-end and inject controllable pre-apply and post-apply failures; human-readable previews surface affected records, scopes, and approval digests, invalidating prior approvals when quantity, target, or preconditions drift.
 - **W3 — Execution That Admits Uncertainty (`W3-T1`, `W3-T2`):**

@@ -15,7 +15,7 @@ Every team putting AI agents near real tools hits the same wall: lock agents ins
 
 ## Current Status
 
-- **Stage:** `M0` contributor-ready baseline merged; publishing contributor quests (`tanduna/quests.json`, GitHub issues `#3`–`#12`) and actively implementing `v0.1` (`Q1` / `W1`–`W3`) in TypeScript.
+- **Stage:** `M0` contributor-ready baseline merged; publishing contributor quests (`tanduna/quests.json`, GitHub issues `#3`–`#12`), next: implementing `v0.1` (`Q1` / `W1`–`W3`) in TypeScript.
 - **What `v0.1` proves first:** An end-to-end synthetic workflow (`inventory -> reservation -> draft order`) in TypeScript with declarative contracts, binding previews that invalidate on argument changes, disk-backed durable execution with reconciliation on ambiguous timeouts, and bounded compensation.
 - **Honesty note:** No finished production UI or live connector catalog exists yet; the image above is an AI-generated concept reference ([provenance](assets/README.md)), not a screenshot. Live progress is tracked in [PROGRESS.md](PROGRESS.md) and [GitHub issue #1](https://github.com/thepianistdirector/intent-relay/issues/1).
 

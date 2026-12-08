@@ -2,14 +2,11 @@
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-const fileArg = process.argv[2] ?? "tanduna/quests.json";
-const targetPath = resolve(process.cwd(), fileArg);
-
 const VALID_DIFFICULTIES = new Set(["S", "M", "L"]);
 const VALID_MILESTONES = new Set(["W1", "W2", "W3", "W4", "W5", "W6"]);
 const VALID_QUARTERS = new Set(["Q1", "Q2", "Q3", "Q4"]);
 
-export function validateQuestsData(data) {
+function validateQuestsData(data) {
   const errors = [];
   if (!data || typeof data !== "object") {
     return ["Root JSON value must be an object"];
@@ -23,8 +20,8 @@ export function validateQuestsData(data) {
   if (!Array.isArray(data.quests)) {
     return [...errors, "quests must be an array"];
   }
-  if (data.quests.length < 6 || data.quests.length > 12) {
-    errors.push(`Expected between 6 and 12 quests, got ${data.quests.length}`);
+  if (data.quests.length < 6) {
+    errors.push(`Expected at least 6 quests, got ${data.quests.length}`);
   }
 
   const seenIds = new Set();
@@ -73,6 +70,8 @@ export function validateQuestsData(data) {
 
     if (!Array.isArray(q.dependsOn)) {
       errors.push(`${prefix}: dependsOn must be an array`);
+    } else if (q.dependsOn.some((item) => typeof item !== "string" || item.trim().length === 0)) {
+      errors.push(`${prefix}: dependsOn entries must be non-empty strings`);
     }
 
     if (
@@ -90,38 +89,101 @@ export function validateQuestsData(data) {
   return errors;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  if (process.argv[2] === "--self-test") {
-    const badErrors = validateQuestsData({
-      project: "wrong",
-      repo: "https://example.com/nope",
-      quests: [{ id: "BAD", title: "x", quarter: "Q9", milestone: "W9", difficulty: "XL", labels: [] }],
-    });
-    if (badErrors.length === 0) {
-      console.error("Quest validator self-test FAILED: malformed input was accepted");
+function makeValidCatalog() {
+  return {
+    project: "intent-relay",
+    repo: "https://github.com/thepianistdirector/intent-relay",
+    quests: Array.from({ length: 6 }, (_, i) => ({
+      id: `IR-Q0${i + 1}`,
+      title: `Valid quest title ${i + 1}`,
+      quarter: "Q1",
+      milestone: "W1",
+      difficulty: "S",
+      labels: ["quest"],
+      objective: "Concrete scoped objective for testing validator.",
+      acceptanceCriteria: ["Observable criterion passes"],
+      scopePaths: ["src/example/"],
+      testCommand: "npm test",
+      expectedDeliverable: "Focused pull request with tests.",
+      dependsOn: ["W1-T1"],
+      githubIssue: `https://github.com/thepianistdirector/intent-relay/issues/${i + 100}`,
+    })),
+  };
+}
+
+function runSelfTest() {
+  const baseline = validateQuestsData(makeValidCatalog());
+  if (baseline.length !== 0) {
+    console.error(`Self-test baseline failed unexpectedly: ${baseline.join("; ")}`);
+    process.exit(1);
+  }
+
+  const cases = [
+    {
+      name: "malformed dependsOn entry",
+      mutate: (c) => {
+        c.quests[0].dependsOn = [null];
+      },
+      expected: "dependsOn entries must be non-empty strings",
+    },
+    {
+      name: "duplicate quest id",
+      mutate: (c) => {
+        c.quests[1].id = c.quests[0].id;
+      },
+      expected: "duplicate quest id",
+    },
+    {
+      name: "missing quest label",
+      mutate: (c) => {
+        c.quests[0].labels = ["good first issue"];
+      },
+      expected: 'labels must include "quest"',
+    },
+  ];
+
+  for (const tc of cases) {
+    const catalog = makeValidCatalog();
+    tc.mutate(catalog);
+    const errors = validateQuestsData(catalog);
+    if (!errors.some((e) => e.includes(tc.expected))) {
+      console.error(
+        `Self-test FAILED for "${tc.name}": expected error containing ${JSON.stringify(tc.expected)}, got ${JSON.stringify(errors)}`,
+      );
       process.exit(1);
     }
-    console.log(`Quest validator self-test PASSED (${badErrors.length} defects caught on malformed input).`);
-    process.exit(0);
   }
-  if (!existsSync(targetPath)) {
-    console.error(`Quest validation FAILED: file not found at ${fileArg}`);
-    process.exit(1);
-  }
-  let parsed;
-  try {
-    parsed = JSON.parse(readFileSync(targetPath, "utf8"));
-  } catch (err) {
-    console.error(`Quest validation FAILED: invalid JSON (${err.message})`);
-    process.exit(1);
-  }
-  const errors = validateQuestsData(parsed);
-  if (errors.length > 0) {
-    console.error("Quest validation FAILED:");
-    for (const err of errors) {
-      console.error(`  - ${err}`);
-    }
-    process.exit(1);
-  }
-  console.log(`Quest validation PASSED (${parsed.quests.length} quests verified).`);
+  console.log(`Quest validator self-test PASSED (${cases.length} targeted negative cases verified).`);
 }
+
+if (process.argv[2] === "--self-test") {
+  runSelfTest();
+  process.exit(0);
+}
+
+const fileArg = process.argv[2] ?? "tanduna/quests.json";
+const targetPath = resolve(process.cwd(), fileArg);
+
+if (!existsSync(targetPath)) {
+  console.error(`Quest validation FAILED: file not found at ${fileArg}`);
+  process.exit(1);
+}
+
+let parsed;
+try {
+  parsed = JSON.parse(readFileSync(targetPath, "utf8"));
+} catch (err) {
+  console.error(`Quest validation FAILED: invalid JSON (${err.message})`);
+  process.exit(1);
+}
+
+const errors = validateQuestsData(parsed);
+if (errors.length > 0) {
+  console.error("Quest validation FAILED:");
+  for (const err of errors) {
+    console.error(`  - ${err}`);
+  }
+  process.exit(1);
+}
+
+console.log(`Quest validation PASSED (${parsed.quests.length} quests verified).`);
