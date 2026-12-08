@@ -15,12 +15,17 @@ function normalizeJson(value: unknown): JsonValue {
     return value;
   }
   if (Array.isArray(value)) {
+    // Only own enumerable indices 0..length-1 plus `length`: no holes, no named or symbol keys.
+    const ownKeys = Reflect.ownKeys(value);
     const items: JsonValue[] = [];
     for (let index = 0; index < value.length; index += 1) {
-      if (!(index in value)) {
+      if (!Object.prototype.propertyIsEnumerable.call(value, index)) {
         throw new TypeError(`Canonical JSON does not allow sparse arrays (hole at index ${index})`);
       }
       items.push(normalizeJson(value[index]));
+    }
+    if (ownKeys.length !== value.length + 1) {
+      throw new TypeError("Canonical JSON does not allow extra keys on arrays");
     }
     return items;
   }

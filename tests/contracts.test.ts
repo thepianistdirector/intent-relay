@@ -184,6 +184,24 @@ describe("W1-T1 approval binding", () => {
     const sparse = { ...baseAction, args: { ...baseAction.args, lines: [, 1] } } as unknown as ProposedAction;
     expect(() => computeActionDigest(HOLD_RESERVATION_CONTRACT, sparse)).toThrow(TypeError);
 
+    const extraKeyArray = Object.assign([1, 2], { note: "x" });
+    expect(() =>
+      computeActionDigest(HOLD_RESERVATION_CONTRACT, {
+        ...baseAction,
+        args: { ...baseAction.args, lines: extraKeyArray },
+      }),
+    ).toThrow(TypeError);
+
+    const proto = Array.prototype as unknown as Record<string, unknown>;
+    proto["0"] = null;
+    try {
+      // eslint-disable-next-line no-sparse-arrays
+      const inheritedHole = { ...baseAction, args: { ...baseAction.args, lines: [, 1] } } as unknown as ProposedAction;
+      expect(() => computeActionDigest(HOLD_RESERVATION_CONTRACT, inheritedHole)).toThrow(TypeError);
+    } finally {
+      delete proto["0"];
+    }
+
     const hiddenArgs = { ...baseAction.args };
     Object.defineProperty(hiddenArgs, "quantity", { value: 999, enumerable: false });
     expect(() =>
