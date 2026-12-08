@@ -106,7 +106,7 @@ function findMissingPreconditions(
 ): readonly string[] {
   return contract.requiredPreconditions.filter(
     (key) =>
-      !Object.prototype.hasOwnProperty.call(action.preconditions, key) ||
+      !Object.prototype.propertyIsEnumerable.call(action.preconditions, key) ||
       action.preconditions[key] === undefined,
   );
 }

@@ -15,7 +15,14 @@ function normalizeJson(value: unknown): JsonValue {
     return value;
   }
   if (Array.isArray(value)) {
-    return value.map((item) => normalizeJson(item));
+    const items: JsonValue[] = [];
+    for (let index = 0; index < value.length; index += 1) {
+      if (!(index in value)) {
+        throw new TypeError(`Canonical JSON does not allow sparse arrays (hole at index ${index})`);
+      }
+      items.push(normalizeJson(value[index]));
+    }
+    return items;
   }
   if (typeof value !== "object") {
     throw new TypeError(`Canonical JSON does not allow value of type ${typeof value}`);
@@ -23,6 +30,12 @@ function normalizeJson(value: unknown): JsonValue {
   const proto = Object.getPrototypeOf(value) as unknown;
   if (proto !== Object.prototype && proto !== null) {
     throw new TypeError("Canonical JSON only allows plain objects, arrays, and JSON primitives");
+  }
+  // Every own key must be an enumerable string key, so nothing the caller can read escapes the digest.
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key === "symbol" || !Object.prototype.propertyIsEnumerable.call(value, key)) {
+      throw new TypeError(`Canonical JSON does not allow symbol or non-enumerable key ${String(key)}`);
+    }
   }
   const sorted = Object.create(null) as Record<string, JsonValue>;
   const record = value as Record<string, unknown>;

@@ -179,6 +179,58 @@ describe("W1-T1 approval binding", () => {
     }
   });
 
+  it("rejects sparse arrays and non-enumerable or symbol keys that the digest would not cover", () => {
+    // eslint-disable-next-line no-sparse-arrays
+    const sparse = { ...baseAction, args: { ...baseAction.args, lines: [, 1] } } as unknown as ProposedAction;
+    expect(() => computeActionDigest(HOLD_RESERVATION_CONTRACT, sparse)).toThrow(TypeError);
+
+    const hiddenArgs = { ...baseAction.args };
+    Object.defineProperty(hiddenArgs, "quantity", { value: 999, enumerable: false });
+    expect(() =>
+      computeActionDigest(HOLD_RESERVATION_CONTRACT, { ...baseAction, args: hiddenArgs }),
+    ).toThrow(TypeError);
+
+    const symbolArgs = { ...baseAction.args, [Symbol("qty")]: 999 } as unknown as JsonObject;
+    expect(() =>
+      computeActionDigest(HOLD_RESERVATION_CONTRACT, { ...baseAction, args: symbolArgs }),
+    ).toThrow(TypeError);
+
+    const hiddenPreconditions = { inventorySnapshotVersion: "v7" };
+    Object.defineProperty(hiddenPreconditions, "minAvailableStock", { value: 10, enumerable: false });
+    const hiddenAction: ProposedAction = {
+      ...baseAction,
+      preconditions: hiddenPreconditions as JsonObject,
+    };
+    expect(() =>
+      createApproval({
+        contract: HOLD_RESERVATION_CONTRACT,
+        action: hiddenAction,
+        approvedBy: "ops-reviewer-1",
+        approvedAt: "2026-12-08T14:00:00.000Z",
+        expiresAt: "2026-12-08T14:30:00.000Z",
+        grantedPermissions: ["inventory:reserve"],
+      }),
+    ).toThrow(/required preconditions/);
+    const approval = createApproval({
+      contract: HOLD_RESERVATION_CONTRACT,
+      action: baseAction,
+      approvedBy: "ops-reviewer-1",
+      approvedAt: "2026-12-08T14:00:00.000Z",
+      expiresAt: "2026-12-08T14:30:00.000Z",
+      grantedPermissions: ["inventory:reserve"],
+    });
+    const verified = verifyApproval({
+      contract: HOLD_RESERVATION_CONTRACT,
+      action: hiddenAction,
+      approval,
+      now: "2026-12-08T14:05:00.000Z",
+    });
+    expect(verified.valid).toBe(false);
+    if (!verified.valid) {
+      expect(verified.reason).toBe("missing_preconditions");
+    }
+  });
+
   it("rejects missing required preconditions in both createApproval and verifyApproval", () => {
     const missingPrecondAction: ProposedAction = {
       ...baseAction,
