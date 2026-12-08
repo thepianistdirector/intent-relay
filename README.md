@@ -2,7 +2,7 @@
 
 **Preview, approve, and recover AI-driven work across the tools your organization already uses.**
 
-An agent can call five external tools, but external APIs do not share a transaction manager: when the third call times out after mutating state, who proves what happened and recovers safely? Intent Relay is an open-source TypeScript execution layer and self-hosted approval control plane that turns proposed agent changes into declarative effect contracts, cryptographically bound human previews, durable reconciliation runs, and honest bounded compensation.
+An agent can call five external tools, but external APIs do not share a transaction manager: when the third call times out after mutating state, who proves what happened and recovers safely? Intent Relay is being built as an open-source TypeScript execution layer and self-hosted approval control plane to turn proposed agent changes into declarative effect contracts, cryptographically bound human previews, durable reconciliation runs, and honest bounded compensation.
 
 ![Intent Relay: aspirational concept reference, not a product screenshot](assets/vision-concept.png)
 
@@ -33,7 +33,7 @@ Once the `v0.1` TypeScript workspace lands in `W1`–`W3`, `npm ci && npm test` 
 We welcome developers, ops/infra engineers, and connector maintainers contributing small, reviewable vertical slices—especially effect contracts, partial-failure fixtures, conformance checks, and compensation recipes.
 
 1. **Pick a quest via Tanduna or GitHub:**
-   - Browse quests on [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay) or open GitHub issues labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) and [`good first issue`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Agood+first+issue).
+   - Browse [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay) (starting with [W1-T1: Specify operation and approval contracts](https://tanduna.com/p/intent-relay/tasks/tsk_008dcae410ef951971030363f82adef9)) or open GitHub issues labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) and [`good first issue`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Agood+first+issue).
 2. **Read [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md):**
    - Check the quest's acceptance criteria, scope paths, and test command before coding.
 3. **Open a focused GitHub PR:**

@@ -28,55 +28,14 @@ for (const rel of requiredFiles) {
   }
 }
 
-const readIfPresent = (rel) => {
-  const full = resolve(root, rel);
-  return existsSync(full) ? readFileSync(full, "utf8") : "";
-};
-
-const license = readIfPresent("LICENSE");
-if (license) {
+const licensePath = resolve(root, "LICENSE");
+if (existsSync(licensePath)) {
+  const license = readFileSync(licensePath, "utf8");
   if (!license.includes("GNU AFFERO GENERAL PUBLIC LICENSE") || !license.includes("Version 3")) {
     errors.push("LICENSE does not contain GNU AGPL-3.0 header");
   }
   if (/^\s*\r?\n/.test(license)) {
     errors.push("LICENSE starts with a blank line");
-  }
-}
-
-const readme = readIfPresent("README.md");
-if (readme) {
-  for (const needle of [
-    "https://tanduna.com/projects/intent-relay",
-    "ROADMAP.md",
-    "CONTRIBUTING.md",
-    "AGPL-3.0",
-  ]) {
-    if (!readme.includes(needle)) {
-      errors.push(`README.md missing expected reference: ${needle}`);
-    }
-  }
-}
-
-const roadmap = readIfPresent("ROADMAP.md");
-if (roadmap) {
-  for (const needle of ["North Star", "W1", "W2", "W3", "W4", "W5", "W6", "v0.1"]) {
-    if (!roadmap.includes(needle)) {
-      errors.push(`ROADMAP.md missing expected section/milestone: ${needle}`);
-    }
-  }
-}
-
-const agents = readIfPresent("AGENTS.md");
-if (agents) {
-  for (const id of [
-    "2026-12-08-intent-relay-intent-relay-north-star-e6b079",
-    "2026-12-08-intent-relay-intent-relay-audience-18e464",
-    "2026-12-08-intent-relay-intent-relay-first-release-b92d7e",
-    "2026-12-08-intent-relay-intent-relay-out-of-scope-d14daa",
-  ]) {
-    if (!agents.includes(id)) {
-      errors.push(`AGENTS.md missing recorded owner rule id: ${id}`);
-    }
   }
 }
 

@@ -88,4 +88,4 @@ Milestones are ordered by technical proof, not calendar promises. Each milestone
 - **W6-T2 — Supported connector catalog:** Bounded catalog documenting maintainer ownership, supported effect contracts, conformance evidence, and explicit unsupported-operation refusals.
   - *Observable outcome:* Every cataloged connector passes conformance CI; unsupported operations fail closed instead of falling back to unrestricted tool calls.
 
-See [TASKS.md](TASKS.md) for detailed task contracts (contributor quests in `tanduna/quests.json` land in the next PR).
+See [GitHub issue #1](https://github.com/thepianistdirector/intent-relay/issues/1) for active execution contracts (contributor quests in `tanduna/quests.json` land in T2). Note: [TASKS.md](TASKS.md) and `project-plan.json` are preserved as the earlier pre-implementation planning proposal and are superseded by this roadmap and issue `#1`.

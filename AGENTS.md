@@ -24,9 +24,8 @@ Recorded by Lucas on 2026-12-08 via `owner-model`:
 
 ## Workflow & Quality Gates
 
-- **Director Role Exception (2026-12-08):** Gemini 4 Neon (`gemini-4-neon`) serves as project director and builds PRs directly, test-first, one task per branch/worktree/PR.
-- **Cross-Family Review:** Every PR is reviewed independently by Opus 5.5 (`claudeAgent`, effort `high`) and GPT-6.2 Astra (`codexStudio`, reasoningEffort `medium`) against the exact PR head SHA. Merge only when both `APPROVE` the current head and CI is green.
-- **Attribution:** Commits end with `Co-Authored-By: Gemini 4 Neon <noreply@google.com>`; PR descriptions include `Built-by: gemini-4-neon` plus the proof note (acceptance command, before/after output, tests kept).
+- **Author & Review Independence:** Follow the global working contract (`~/.agents/AGENTS.md`). Every PR is reviewed independently by two cross-family reviewers listed in `.github/review-models.json` against the exact PR head SHA. Merge only when both reviewers `APPROVE` the current head and CI is green.
+- **Authorship Attribution:** Every contributor or agent records its own actual authorship. When an agent authors a PR, include `Built-by: <executed-model-id>` plus the proof note (acceptance command, before/after output, tests kept), and add a `Co-Authored-By:` trailer only for the agent that actually authored the commit.
 - **Heavy Commands:** Run builds, test suites, and heavy checks in GitHub Actions CI or on the `t3-lab` InstaBox box, never on the local Mac (`owner: 2026-12-07-global-heavy-commands-off-mac-291c70`).
 - **Hard Guardrails:** No spend, no purchases, no paid APIs, no public posts without Lucas's explicit approval. Never commit secrets, tokens, or private paths. Never force-push `main`.
 - **State Files:** Track roadmap progress in [PROGRESS.md](PROGRESS.md), open owner-only decisions in [BLOCKERS.md](BLOCKERS.md), and active execution contracts in GitHub issue `#1`.
