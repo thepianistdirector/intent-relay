@@ -554,13 +554,15 @@
       "objective": "Every approval records who gave it, when, and until when it is valid, so an operator can answer 'who said yes to this?' and an old approval cannot be used days later on a world that has moved on.",
       "work": [
         "Extend the plan approval record with approver identity, issued-at and expires-at, all covered by the approval digest.",
-        "The approver is a principal from a configured approver registry, proven by a signature with that principal's registered key (or by an authenticated channel that adds the principal); a display name is shown but never used as identity.",
+        "The approver is a principal from a configured approver registry (principal id and public key). Every approval is signed with that principal's registered key over the approval digest; this signature is the only proof of identity. A display name is shown but never used as identity.",
         "Verification fails closed on an expired approval, an approval issued in the future beyond a small clock-skew allowance, or a missing approver.",
         "Add a default lifetime (configurable) and show approver and expiry in the rendered preview footer."
       ],
       "acceptanceCriteria": [
         "An approval verifies inside its lifetime and fails with a named `expired` reason after it.",
+        "An approval signed with the named principal's registered key verifies.",
         "An approval naming a principal that is not in the registry, or not signed with that principal's key, is rejected.",
+        "Changing the principal bound in a signed approval invalidates it.",
         "Changing the approver or the expiry in a stored approval breaks its digest.",
         "Tests use an injected clock; no test sleeps."
       ],
@@ -1160,7 +1162,7 @@
     },
     {
       "id": "IR-Q81",
-      "title": "Install v0.1 from npm with a stable, typed API",
+      "title": "Package v0.1 for npm with a stable, typed API",
       "quarter": "Q1",
       "milestone": "W4",
       "wave": 4,
@@ -1168,7 +1170,7 @@
       "labels": [
         "quest"
       ],
-      "objective": "Users install Intent Relay with `npm install` and get a typed, documented API whose breaking changes are announced. This quest prepares the package and a release workflow; publishing itself stays a maintainer decision.",
+      "objective": "Users will be able to install Intent Relay with `npm install` and get a typed, documented API whose breaking changes are announced. This quest makes the package npm-ready and adds a release workflow; publishing itself stays a maintainer decision.",
       "work": [
         "Set package name, `exports`, `types`, `files` and `engines`; build ESM output with declarations.",
         "Add `CHANGELOG.md` and an API report (for example with `@microsoft/api-extractor` or a type snapshot test) that fails CI on unannounced public API changes.",
@@ -1761,19 +1763,21 @@
       "labels": [
         "quest"
       ],
-      "objective": "Agents can change rows in a staging Postgres database through the guard: each write runs in a transaction with preconditions checked inside it, a lost commit reply is reconciled by an idempotency table, and compensation restores the recorded previous values only if nobody changed the row since; otherwise a person decides.",
+      "objective": "Agents can change rows in a staging Postgres database through the guard: each write runs in a transaction with preconditions checked inside it, a lost commit reply is reconciled by an idempotency table, and compensation undoes an insert or update only if nobody changed the row since; deletes and conflicts go to a person.",
       "work": [
         "Add `src/connectors/postgres/` with insert, update and delete operations declared per table in config.",
         "Check preconditions with `SELECT ... FOR UPDATE` in the same transaction; record idempotency keys and the post-write row version in a dedicated table.",
-        "Compensation re-reads the row in a transaction and restores the previous values only if the row still matches the post-write version; otherwise it records a conflict and creates a human recovery task.",
+        "Compensation per operation, each inside one transaction with an atomic guard: an insert is undone by deleting the row only if it still matches the post-write version; an update is undone by restoring the previous values only if the row still matches the post-write version. Otherwise a conflict is recorded and a human recovery task is created.",
+        "Deletes are never undone automatically: their contract marks automatic undo as unavailable, and compensation creates a human recovery task carrying the deleted row's previous values.",
         "CI runs the kit against a Postgres service container; no external network.",
         "Contracts declare effect, preconditions, permission scope, reversibility, reconcile and compensation for every operation."
       ],
       "acceptanceCriteria": [
         "The connector passes the kit against the CI Postgres container.",
         "A commit whose reply is lost is reconciled from the idempotency table without a second write.",
-        "Compensation restores the previous row values recorded before the write when the row is unchanged since.",
-        "When another transaction edited the row after the write, compensation leaves that edit in place, records a conflict and creates a human recovery task (test)."
+        "Compensation undoes an untouched insert and an untouched update (tests).",
+        "When another transaction edited the row after the write, compensation leaves that edit in place, records a conflict and creates a human recovery task (test).",
+        "A delete, whether or not another writer has since reused its key, produces a human recovery task with the previous row values and never writes the row back automatically (tests for both cases)."
       ],
       "scopePaths": [
         "src/connectors/postgres/",
