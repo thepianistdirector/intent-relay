@@ -1766,7 +1766,7 @@
       "objective": "Agents can change rows in a staging Postgres database through the guard: each write runs in a transaction with preconditions checked inside it, a lost commit reply is reconciled by an idempotency table, and compensation undoes an insert or update only if nobody changed the row since; deletes and conflicts go to a person.",
       "work": [
         "Add `src/connectors/postgres/` with insert, update and delete operations declared per table in config.",
-        "Check preconditions with `SELECT ... FOR UPDATE` in the same transaction; record idempotency keys and the post-write row version in a dedicated table.",
+        "Check preconditions with `SELECT ... FOR UPDATE` in the same transaction. In that transaction record, in a dedicated table, the idempotency key and the outcome of every write; for inserts and updates also the post-write row version, and for deletes the previous row values, so a lost commit reply can be reconciled from that table.",
         "Compensation per operation, each inside one transaction with an atomic guard: an insert is undone by deleting the row only if it still matches the post-write version; an update is undone by restoring the previous values only if the row still matches the post-write version. Otherwise a conflict is recorded and a human recovery task is created.",
         "Deletes are never undone automatically: their contract marks automatic undo as unavailable, and compensation creates a human recovery task carrying the deleted row's previous values.",
         "CI runs the kit against a Postgres service container; no external network.",
