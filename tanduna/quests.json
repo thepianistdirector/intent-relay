@@ -553,12 +553,14 @@
       ],
       "objective": "Every approval records who gave it, when, and until when it is valid, so an operator can answer 'who said yes to this?' and an old approval cannot be used days later on a world that has moved on.",
       "work": [
-        "Extend the plan approval record with approver identity (a free-form id plus optional display name), issued-at and expires-at, all covered by the approval digest.",
+        "Extend the plan approval record with approver identity, issued-at and expires-at, all covered by the approval digest.",
+        "The approver is a principal from a configured approver registry, proven by a signature with that principal's registered key (or by an authenticated channel that adds the principal); a display name is shown but never used as identity.",
         "Verification fails closed on an expired approval, an approval issued in the future beyond a small clock-skew allowance, or a missing approver.",
         "Add a default lifetime (configurable) and show approver and expiry in the rendered preview footer."
       ],
       "acceptanceCriteria": [
         "An approval verifies inside its lifetime and fails with a named `expired` reason after it.",
+        "An approval naming a principal that is not in the registry, or not signed with that principal's key, is rejected.",
         "Changing the approver or the expiry in a stored approval breaks its digest.",
         "Tests use an injected clock; no test sleeps."
       ],
@@ -691,7 +693,7 @@
     },
     {
       "id": "IR-Q69",
-      "title": "Recover from lost replies and crashes by asking the app, never writing twice",
+      "title": "Recover from lost replies and crashes by asking the app instead of guessing",
       "quarter": "Q1",
       "milestone": "W3",
       "wave": 3,
@@ -699,7 +701,7 @@
       "labels": [
         "quest"
       ],
-      "objective": "When a reply is lost or the process dies mid-job, Intent Relay asks the app what really happened using the contract's reconcile strategy, then resumes from the first step not known to be done. No stock is double-reserved and no change is claimed without evidence.",
+      "objective": "When a reply is lost or the process dies mid-job, Intent Relay asks the app what really happened using the contract's reconcile strategy, then resumes from the first step not known to be done. In the practice world no stock is double-reserved; with any app, no change is claimed without evidence and an inconclusive check leaves the step unknown for a person.",
       "work": [
         "On a timeout after send, mark the step `ambiguous` and call the contract's reconcile operation (by idempotency key or resource state).",
         "Move to committed or failed only on the provider's answer; if reconcile is manual, move to waiting-for-a-person.",
@@ -778,7 +780,7 @@
       "labels": [
         "quest"
       ],
-      "objective": "Users can trust the 'never writes twice' promise because a test kills the real runner process at every step boundary of the demo workflow and proves each restart ends with exactly one effect per step in the practice world.",
+      "objective": "Users can see the crash-recovery promise hold: a test kills the real runner process at every step boundary of the demo workflow and proves each restart ends with exactly one effect per step in the practice world. This proves the runner's logic against the fixture; real providers still rely on reconciliation and may leave a step unknown.",
       "work": [
         "Add `tests/crash/kill-matrix.test.ts` that runs the supplier-order plan in a child process against the practice world, kills it (SIGKILL) at each step boundary and between send and log write, then resumes.",
         "After each resume, assert the practice world holds exactly one reservation, one draft order and at most one supplier email per plan.",
@@ -1343,12 +1345,12 @@
       "work": [
         "Add a policy file format (`intent-relay.policy.json`) with rules matched on effect, reversibility class, resource and amount.",
         "Evaluate policy when a plan is created: auto-approve, require N distinct approvers, or deny, recording the rule id in the plan and log.",
-        "Two-person approval: both approvals must bind the same plan fingerprint and come from different approvers.",
+        "Two-person approval: both approvals must bind the same plan fingerprint and come from two different registered principals (IR-Q65); display names never count as identity.",
         "Validate the policy file with field-level errors."
       ],
       "acceptanceCriteria": [
         "A read-only plan runs without a human approval and the log names the rule that allowed it.",
-        "An irreversible plan with one approval does not run; with two from the same person it does not run; with two distinct approvers it runs.",
+        "An irreversible plan with one approval does not run; with two from the same principal (even under different display names) it does not run; with two distinct registered principals it runs.",
         "A deny rule stops the plan before any write with the rule id in the error."
       ],
       "scopePaths": [
@@ -1759,17 +1761,19 @@
       "labels": [
         "quest"
       ],
-      "objective": "Agents can change rows in a staging Postgres database through the guard: each write runs in a transaction with preconditions checked inside it, a lost commit reply is reconciled by an idempotency table, and compensation restores the recorded previous values.",
+      "objective": "Agents can change rows in a staging Postgres database through the guard: each write runs in a transaction with preconditions checked inside it, a lost commit reply is reconciled by an idempotency table, and compensation restores the recorded previous values only if nobody changed the row since; otherwise a person decides.",
       "work": [
         "Add `src/connectors/postgres/` with insert, update and delete operations declared per table in config.",
-        "Check preconditions with `SELECT ... FOR UPDATE` in the same transaction; record idempotency keys in a dedicated table.",
+        "Check preconditions with `SELECT ... FOR UPDATE` in the same transaction; record idempotency keys and the post-write row version in a dedicated table.",
+        "Compensation re-reads the row in a transaction and restores the previous values only if the row still matches the post-write version; otherwise it records a conflict and creates a human recovery task.",
         "CI runs the kit against a Postgres service container; no external network.",
         "Contracts declare effect, preconditions, permission scope, reversibility, reconcile and compensation for every operation."
       ],
       "acceptanceCriteria": [
         "The connector passes the kit against the CI Postgres container.",
         "A commit whose reply is lost is reconciled from the idempotency table without a second write.",
-        "Compensation restores the previous row values recorded before the write."
+        "Compensation restores the previous row values recorded before the write when the row is unchanged since.",
+        "When another transaction edited the row after the write, compensation leaves that edit in place, records a conflict and creates a human recovery task (test)."
       ],
       "scopePaths": [
         "src/connectors/postgres/",
@@ -1905,14 +1909,14 @@
       "key": "wave-3",
       "name": "Jobs that survive crashes and lost replies",
       "dates": "Jan 5–18",
-      "doneWhen": "An approved plan runs step by step, survives being killed at any point, asks the app when a reply is lost and never writes twice."
+      "doneWhen": "An approved plan runs step by step and survives being killed at any point: in the practice world every step ends with exactly one effect, and with real apps a lost reply is reconciled with the app or left as unknown for a person, never retried blind."
     },
     {
       "number": 4,
       "key": "wave-4",
       "name": "Honest undo and the v0.1 release",
       "dates": "Jan 19–Feb 1",
-      "doneWhen": "Failed jobs are undone in reverse, what cannot be undone goes to a person, everything stops on one command, and v0.1 installs from npm with a ten-minute demo."
+      "doneWhen": "Failed jobs are undone in reverse, what cannot be undone goes to a person, everything stops on one command, and v0.1 is an npm-ready package with a ten-minute demo; publishing it is a maintainer release step."
     },
     {
       "number": 5,

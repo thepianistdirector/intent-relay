@@ -23,7 +23,7 @@ The full plan is in [ROADMAP.md](ROADMAP.md). In short:
 ### Next 3 months (December 2026 – March 2027)
 
 - **Month 1 — learn how things break, and what a plan is.** Wave 1 *Write down failures, plans and approvals* (Dec 8–21) and Wave 2 *A practice world and previews people can read* (Dec 22–Jan 4): every common failure is checked test data, a practice supplier system runs with one command and fails on demand, and a person approves a readable plan whose approval names them, expires and breaks if anything changes.
-- **Month 2 — run, recover and undo honestly.** Wave 3 *Jobs that survive crashes and lost replies* (Jan 5–18) and Wave 4 *Honest undo and the v0.1 release* (Jan 19–Feb 1): a runner that asks the app instead of guessing and is proven by killing it at every step, reverse undo, an emergency stop, and v0.1 on npm with a ten-minute demo.
+- **Month 2 — run, recover and undo honestly.** Wave 3 *Jobs that survive crashes and lost replies* (Jan 5–18) and Wave 4 *Honest undo and the v0.1 release* (Jan 19–Feb 1): a runner that asks the app instead of guessing and is proven by killing it at every step, reverse undo, an emergency stop, and v0.1 as an npm-ready package with a ten-minute demo.
 - **Month 3 — real agents, real connectors.** Wave 5 *Guard real agents* (Feb 2–15) and Wave 6 *Connectors that prove they are honest* (Feb 16–Mar 1): MCP and HTTP proxies where agents read freely but cannot write without approval, team rules and approvals from pull requests, and a test kit that real connectors (GitHub Issues, Slack, Stripe test mode, Postgres) pass.
 
 ### 12 months

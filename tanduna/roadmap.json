@@ -40,12 +40,12 @@
       "label": "Q1 · Dec 2026–Feb 2027",
       "status": "now",
       "theme": "v0.1, then real agents and the first real connectors behind the guard",
-      "summary": "Someone can run a multi-step agent job against a practice supplier system, approve it from a readable preview, kill it or lose a reply, and watch it recover by checking the app instead of guessing. Failed jobs are undone in reverse, anything irreversible goes to a person, and v0.1 installs from npm. By the end, MCP and HTTP agents cannot write without a bound approval under team rules, and a test kit certifies the first real connectors.",
+      "summary": "Someone can run a multi-step agent job against a practice supplier system, approve it from a readable preview, kill it or lose a reply, and watch it recover by checking the app instead of guessing. Failed jobs are undone in reverse, anything irreversible goes to a person, and v0.1 is ready to install from npm. By the end, MCP and HTTP agents cannot write without a bound approval under team rules, and a test kit certifies the first real connectors.",
       "goals": [
         "Every common multi-app failure is written down as checked test data, and a practice supplier world runs with one command.",
         "A person approves a readable plan; the approval names them, expires, and breaks if anything changes.",
         "Jobs survive crashes and lost replies by asking the app, proven by killing the runner at every step.",
-        "Release v0.1 on npm with a ten-minute demo, an SDK and an emergency stop.",
+        "Release v0.1 as an npm-ready package with a ten-minute demo, an SDK and an emergency stop.",
         "MCP and HTTP agents guarded end to end, with team rules and approvals from a terminal or a pull request.",
         "A connector test kit, and GitHub Issues, Slack, Stripe test mode and Postgres connectors that pass it."
       ]
@@ -71,7 +71,7 @@
         "Approval inbox with readable change cards.",
         "Side-by-side view of what changed when an approval breaks.",
         "Triage queue for steps whose outcome is still unknown.",
-        "Team rules and an emergency stop that halts every running job.",
+        "Team rules and the emergency stop managed from the browser.",
         "Strict separation between teams with their own credentials."
       ]
     },

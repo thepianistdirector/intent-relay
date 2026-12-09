@@ -82,6 +82,7 @@ export function validateQuarterPlan(plan, quests) {
     for (const q of qs) {
       if (!byId.has(q?.id)) errors.push(`${where}: unknown quest ${JSON.stringify(q?.id)}`);
       else if (byId.get(q.id).quarter !== "Q1") errors.push(`${where}: ${q.id} is not a Q1 quest`);
+      else if (byId.get(q.id).milestone !== `W${i + 1}`) errors.push(`${where}: ${q.id} has milestone ${byId.get(q.id).milestone} in quests.json, not W${i + 1}`);
       if (typeof q?.taskId !== "string" || !/^tsk_[0-9a-f]{32}$/.test(q.taskId)) errors.push(`${where}: ${q?.id} needs a Tanduna taskId (tsk_ + 32 hex)`);
       else if (taskIds.has(q.taskId)) errors.push(`${where}: ${q?.id} task id used twice`);
       taskIds.add(q?.taskId);
@@ -131,6 +132,7 @@ function selfTest() {
     ["unknown quest", (p) => (p.waves[2].quests[0].id = "IR-Q99"), "unknown quest"],
     ["dependency later", (p) => p.waves[0].quests.push(p.waves[5].quests.shift()), "depends on"],
     ["small wave", (p) => p.waves[3].quests.splice(0, 2), "needs 6 to 12"],
+    ["swapped waves", (p) => { const a = p.waves[0].quests.pop(); const b = p.waves[1].quests.pop(); p.waves[0].quests.push(b); p.waves[1].quests.push(a); }, "not W1"],
     ["too few quests", (p) => p.waves.forEach((w) => w.quests.splice(6)), "needs 40 to 70"],
     ["extra later-quarter quest", (p) => p.waves[5].quests.push({ id: "IR-Q08", taskId: `tsk_${"a".repeat(32)}` }), "IR-Q08 is not a Q1 quest"],
     ["swapped quest", (p) => (p.waves[5].quests[7] = { id: "IR-Q08", taskId: `tsk_${"a".repeat(32)}` }), "missing Q1 quest"],
