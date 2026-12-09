@@ -12,19 +12,19 @@ Intent Relay sits between the agent and your apps. Before anything changes, a pe
 
 **What works today:** the foundation is merged — a TypeScript library where every operation declares what it changes, what permissions it needs and whether it can be undone, plus approvals that are cryptographically tied to the exact arguments and checked before use.
 
-**What does not exist yet:** the job runner, crash recovery, undo, the MCP guard, connectors for real apps and the approval web console. They are planned below and broken into small quests anyone can pick up.
+**What does not exist yet:** the job runner, crash recovery, undo, the MCP guard, connectors for real apps and the approval web console. They are planned below as quests anyone can pick up.
 
-**How you can help:** pick a quest on [Tanduna](https://tanduna.com/projects/intent-relay) or GitHub, write the failing test first, open a small pull request. Most quests take one focused session.
+**How you can help:** pick a quest on [Tanduna](https://tanduna.com/projects/intent-relay) or GitHub, write the failing test first, open a small pull request. Each quest is a substantial piece of work with a clear check.
 
 ## Roadmap
 
 The full plan is in [ROADMAP.md](ROADMAP.md). In short:
 
-### Next 3 months (December 2026 – early March 2027)
+### Next 3 months (December 2026 – March 2027)
 
-- **Month 1 — learn how things break.** Wave 1 *Write down how multi-app jobs fail* (Dec 9–15) and Wave 2 *A practice world you can break on purpose* (Dec 16–29): every common failure is written down as checked test data, and a fake supplier system (stock, reservations, draft orders, emails) runs locally and fails on command.
-- **Month 2 — preview, run and undo honestly.** Wave 3 *Show the change before it happens* (Dec 30–Jan 12), Wave 4 *Jobs that survive crashes and lost replies* (Jan 13–26) and Wave 5 *Honest undo and the first release* (Jan 27–Feb 9): readable previews and plan approvals, a crash-safe runner that checks the provider instead of guessing, reverse undo, and `npm run demo` as release v0.1.
-- **Month 3 — put it in front of real agents.** Wave 6 *Guard a real MCP server* (Feb 10–23) and Wave 7 *Prove connectors tell the truth* (Feb 24–Mar 9): a proxy for the Model Context Protocol (MCP, the common way agents connect to tools) where agents read freely but cannot write without a bound approval, secret-free run exports, and a test kit that catches connectors that lie.
+- **Month 1 — learn how things break, and what a plan is.** Wave 1 *Write down failures, plans and approvals* (Dec 8–21) and Wave 2 *A practice world and previews people can read* (Dec 22–Jan 4): every common failure is checked test data, a practice supplier system runs with one command and fails on demand, and a person approves a readable plan whose approval names them, expires and breaks if anything changes.
+- **Month 2 — run, recover and undo honestly.** Wave 3 *Jobs that survive crashes and lost replies* (Jan 5–18) and Wave 4 *Honest undo and the v0.1 release* (Jan 19–Feb 1): a runner that asks the app instead of guessing and is proven by killing it at every step, reverse undo, an emergency stop, and v0.1 on npm with a ten-minute demo.
+- **Month 3 — real agents, real connectors.** Wave 5 *Guard real agents* (Feb 2–15) and Wave 6 *Connectors that prove they are honest* (Feb 16–Mar 1): MCP and HTTP proxies where agents read freely but cannot write without approval, team rules and approvals from pull requests, and a test kit that real connectors (GitHub Issues, Slack, Stripe test mode, Postgres) pass.
 
 ### 12 months
 
@@ -57,11 +57,11 @@ node scripts/validate-quests.mjs --self-test
 node scripts/validate-quests.mjs
 ```
 
-Today the tests cover the contract and approval layer. `npm run demo` arrives with release v0.1 (Wave 5).
+Today the tests cover the contract and approval layer. `npm run demo` arrives with release v0.1 (Wave 4).
 
 ## How to Contribute
 
-1. **Pick a quest.** The next three months are published as seven waves of quests on [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay), mirrored in [tanduna/quests.json](tanduna/quests.json) and as GitHub issues labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest). Start with a quest whose `dependsOn` quests have all merged; in Wave 1 that is IR-Q11 (the failure-scenario format), then the scenario quests that build on it.
+1. **Pick a quest.** The next three months are published as six two-week waves of quests on [Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay), mirrored in [tanduna/quests.json](tanduna/quests.json) and as GitHub issues labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest). Start with a quest whose `dependsOn` quests have all merged; in Wave 1 that includes IR-Q53 (the failure format), IR-Q56 (the contract linter), IR-Q57 (the practice stock system), IR-Q59 (the crash-safe log) and IR-Q60 (plan approvals).
 2. **Read [CONTRIBUTING.md](CONTRIBUTING.md)** and the quest's "done when" list, allowed paths and check command.
 3. **Open a focused pull request:** failing test first, diff inside the allowed paths, before/after test output in the description.
 

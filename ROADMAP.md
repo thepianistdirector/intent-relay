@@ -8,37 +8,30 @@ Owner decisions behind this roadmap: `2026-12-08-intent-relay-intent-relay-north
 
 **Who it is for:** developers and operations teams running AI agents (MCP or tool calling) against real business apps, and the people who approve what those agents do. **Contributors** bring operation contracts, failure scenarios, connector test traps, undo recipes and console pieces.
 
-**Where we are (December 2026):** the contract and approval layer is merged (PR #14). Everything below it — runner, recovery, MCP guard, connectors, console — is planned here and published as quests.
+**Where we are (December 2026):** the contract and approval layer is merged (PR #14). Everything below it (runner, recovery, MCP and HTTP guards, connectors, console) is planned here and published as quests.
 
 ---
 
-## Next 3 months (December 2026 – early March 2027)
+## Next 3 months (December 2026 – March 2027)
 
-Seven waves of one to two weeks. Each quest is small enough for one focused session or one agent run (size S or M), lists the quests it depends on, and is mirrored on [Tanduna](https://tanduna.com/projects/intent-relay), in [tanduna/quests.json](tanduna/quests.json) and as GitHub issues.
+Six two-week waves, 46 quests. Each quest is a substantial piece of work that changes something a user can see, lists the quests it depends on, and is mirrored on [Tanduna](https://tanduna.com/projects/intent-relay), in [tanduna/quests.json](tanduna/quests.json) and as GitHub issues. Quests in a later wave open once the quests they depend on are done.
 
-### Month 1 — learn how things break
+### Month 1 — learn how things break, and what a plan is
 
-We write down every common way a multi-app job fails, then build a practice world that fails on command, so every later feature is tested against the same truth without real accounts.
+- **Wave 1 · Write down failures, plans and approvals (Dec 8–21).** Done when every common multi-app failure is checked test data, a practice stock system runs locally, a job's steps are logged crash-safely and a whole plan can be approved and voided. Quests: IR-Q53 one checked format for failures, with a command that validates them; IR-Q54 lost-reply failures (timeouts, committed but unanswered, duplicates); IR-Q55 stale approvals, irreversible steps and half-applied batches; IR-Q56 explain unsafe contracts before they run; IR-Q57 practice stock and reservations; IR-Q58 practice draft orders and a mailbox that cannot unsend; IR-Q59 crash-safe step log with honest states; IR-Q60 approve a whole plan, voided by any change; IR-Q01 an irreversible notification contract example.
+- **Wave 2 · A practice world and previews people can read (Dec 22–Jan 4).** Done when the practice world fails on command and a person approves a readable preview from a terminal, with approvals that name the approver and expire. Quests: IR-Q61 reproducible failures from any scenario; IR-Q62 the practice world in one command; IR-Q63 readable previews in a published format; IR-Q64 previews for terminals and pull requests, with the exact field that changed; IR-Q65 approver identity and expiry; IR-Q66 approve from the command line; IR-Q67 share run records without secrets.
 
-- **Wave 1 · Write down how multi-app jobs fail (Dec 9–15).** Done when every common failure is checked test data. Quests: IR-Q11 scenario format and loader; IR-Q12 timeout before send; IR-Q13 provider committed but reply lost; IR-Q14 duplicate delivery; IR-Q15 world changed after approval; IR-Q16 email sent, then a later step failed; IR-Q02 half-applied batch, then rate-limited; IR-Q17 one command to check every contract and scenario.
-- **Wave 2 · A practice world you can break on purpose (Dec 16–29).** Done when a fake supplier system runs locally and fails on command. Quests: IR-Q18 inventory; IR-Q19 reservations with idempotency keys; IR-Q20 voidable draft orders; IR-Q21 an email service that cannot unsend; IR-Q22 switchable failures; IR-Q03 repeatable slow replies and timeouts; IR-Q23 scenarios drive the fake services.
+### Month 2 — run, recover and undo honestly (v0.1)
 
-### Month 2 — preview, run and undo honestly
+- **Wave 3 · Jobs that survive crashes and lost replies (Jan 5–18).** Done when an approved plan runs step by step, survives being killed anywhere, asks the app when a reply is lost and never writes twice. Quests: IR-Q68 the runner, re-checking facts before each write; IR-Q69 reconcile lost replies and resume after crashes; IR-Q70 audit a run log from the outside; IR-Q71 kill the runner at every step to prove it; IR-Q72 many jobs at once without clashing; IR-Q73 triage unknown outcomes; IR-Q74 rehearse a plan before approving it.
+- **Wave 4 · Honest undo and the v0.1 release (Jan 19–Feb 1).** Done when failed jobs are undone in reverse, what cannot be undone goes to a person, everything stops on one command, and v0.1 installs from npm with a ten-minute demo. Quests: IR-Q75 reverse undo down to order lines; IR-Q76 human recovery tasks and incident reports; IR-Q77 emergency stop; IR-Q78 the v0.1 acceptance suite; IR-Q79 demo, getting-started guide and glossary; IR-Q80 guard your own TypeScript agent; IR-Q81 an npm-ready package with a stable API.
 
-A person approves a readable plan; the runner survives crashes and lost replies by checking the provider instead of guessing; failures are undone in reverse or handed to a person. The month ends with release v0.1 and a ten-minute demo.
+### Month 3 — real agents, real connectors
 
-- **Wave 3 · Show the change before it happens (Dec 30–Jan 12).** Done when a person reads every record a plan touches and any later edit voids the approval. Quests: IR-Q24 plan with one fingerprint; IR-Q25 change preview; IR-Q26 terminal and Markdown preview; IR-Q27 plan approval; IR-Q04 which field changed; IR-Q28 preview JSON Schema.
-- **Wave 4 · Jobs that survive crashes and lost replies (Jan 13–26).** Done when a job can crash or lose a reply anywhere and resumes by checking the provider, never repeating or inventing a change. Quests: IR-Q29 step states; IR-Q30 crash-safe run log; IR-Q31 step-by-step runner; IR-Q32 resume after crash; IR-Q33 check the provider on lost replies; IR-Q34 re-check facts before each write; IR-Q05 verify a saved run log.
-- **Wave 5 · Honest undo and the first release (Jan 27–Feb 9).** Done when failures are undone or handed to a person and `npm run demo` tells the whole story (v0.1). Quests: IR-Q35 reverse undo; IR-Q36 hand irreversible steps to a person; IR-Q06 multi-line order undo; IR-Q37 plain incident report; IR-Q38 ten-minute demo; IR-Q39 v0.1 acceptance suite; IR-Q40 getting-started guide.
+- **Wave 5 · Guard real agents (Feb 2–15).** Done when Claude Code, Codex or any MCP or HTTP agent works through Intent Relay: reads pass, writes wait for an approval given in a terminal or a pull request, under team rules. Quests: IR-Q82 check MCP tool calls against contracts; IR-Q83 the MCP proxy with guide and measured overhead; IR-Q84 tested configs for MCP clients; IR-Q85 team rules and two-person approval; IR-Q86 approve from a pull-request comment; IR-Q87 an HTTP proxy for REST agents; IR-Q88 replay a run for review; IR-Q89 OpenTelemetry tracing.
+- **Wave 6 · Connectors that prove they are honest (Feb 16–Mar 1).** Done when a test kit catches connectors that lie and the first real connectors pass it and publish their results. Quests: IR-Q90 the connector test kit and its dishonest test connector; IR-Q91 any REST API as a connector; IR-Q92 connector template, guide and CI check; IR-Q93 GitHub Issues; IR-Q94 Slack; IR-Q95 Stripe test mode; IR-Q96 Postgres staging databases; IR-Q97 the connector catalogue.
 
-### Month 3 — put it in front of real agents
-
-An AI agent talking to an MCP server through Intent Relay reads freely but cannot write without a preview and a bound approval, and anyone writing a connector can prove it tells the truth.
-
-- **Wave 6 · Guard a real MCP server (Feb 10–23).** Done when agents cannot change anything through MCP without a bound approval. Quests: IR-Q09 intercept MCP tool calls; IR-Q41 tool-to-contract config; IR-Q42 approve from the command line; IR-Q43 MCP proxy with a sample server; IR-Q44 secret-free run exports; IR-Q45 guide to guarding your MCP server.
-- **Wave 7 · Prove connectors tell the truth (Feb 24–Mar 9).** Done when one command tries to trick a connector and reports pass or fail. Quests: IR-Q46 connector test kit; IR-Q07 a dishonest connector the kit must catch; IR-Q47 readable test report; IR-Q48 generic HTTP connector; IR-Q49 connector guide and template.
-
-Three new quests were added on December 8 and published on Tanduna: IR-Q50 (a plain-words glossary, Wave 1), IR-Q51 (measure how much time the MCP guard adds, Wave 6) and IR-Q52 (run the connector test kit on every pull request, Wave 7). The shared two-week calendar for the same 50 quests (six waves, Dec 8 – Mar 1) is in [tanduna/quarter-plan.json](tanduna/quarter-plan.json); Tanduna moves to it once its re-plan feature ships.
+On December 9 the quarter was re-planned after a quality review: 49 small quests that split one piece of work into several (one scenario file, one fake service or one renderer each) were merged into 24 substantial quests, and 21 new quests were added. Each new quest names the earlier quests it replaces; `supersededQuests` in [tanduna/quests.json](tanduna/quests.json) maps every old id to its replacement, and [tanduna/quarter-plan.json](tanduna/quarter-plan.json) holds the waves with their Tanduna task ids.
 
 Later quests already drafted: IR-Q08 (approval inbox HTTP API) and IR-Q10 (approval card renderer) belong to the console work in the third quarter.
 

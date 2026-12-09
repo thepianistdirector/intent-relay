@@ -1,8 +1,8 @@
 {
-  "note": "Target six-wave grouping of the Dec 2026 - Mar 2027 quarter. Apply it with Tanduna's re-plan once that ships; until then the quests stay in their published plans (seven-wave plan tpub_1ab51c755793684996eb856ef836ae48, IR-Q01 in tpub_e2001901b7ac9e8ce71b60b7592f7355, IR-Q50-Q52 in tpub_2042d2cf4619d970ddeabc33ed246e0e).",
+  "note": "Six two-week waves of the Dec 2026 - Mar 2027 quarter after the 2026-12-09 quality re-plan. IR-Q53-IR-Q97 are published in tpub_4d34c1e0b3f8d7f06f21f76d773033e8; IR-Q01 stays in tpub_e2001901b7ac9e8ce71b60b7592f7355. The 49 replaced quests are superseded on Tanduna (see supersededQuests in quests.json).",
   "waves": [
     {
-      "name": "Wave 1 · Dec 8–21: Write down how multi-app jobs fail",
+      "name": "Wave 1 · Dec 8–21: Write down failures, plans and approvals",
       "start": "2026-12-08",
       "end": "2026-12-21",
       "quests": [
@@ -11,235 +11,219 @@
           "taskId": "tsk_3111000cd4e0eb10c74fb0ae085d19f7"
         },
         {
-          "id": "IR-Q50",
-          "taskId": "tsk_8a56bf74da77be6b495eaf8e4aca1751"
+          "id": "IR-Q53",
+          "taskId": "tsk_d5b8bd59ebd900ab77e7a4b70cfed887"
         },
         {
-          "id": "IR-Q11",
-          "taskId": "tsk_8373c2057ae113bd86b144cd0ff28016"
+          "id": "IR-Q54",
+          "taskId": "tsk_eb1367cde64dadf822f7ca24bd1178ef"
         },
         {
-          "id": "IR-Q12",
-          "taskId": "tsk_e7e3252fc630c8cab9829f5bfcf34b00"
+          "id": "IR-Q55",
+          "taskId": "tsk_c9b050749c72c664e53e201cb3f33f58"
         },
         {
-          "id": "IR-Q13",
-          "taskId": "tsk_f0741eaed57a39f8740e638da1fb661e"
+          "id": "IR-Q56",
+          "taskId": "tsk_cd432419e6d90f03dc89a93dd558597a"
         },
         {
-          "id": "IR-Q14",
-          "taskId": "tsk_f509c0fe209ccbe3d68db295c1daaece"
+          "id": "IR-Q57",
+          "taskId": "tsk_d869ad1d898ae7124079d98479f2e3da"
         },
         {
-          "id": "IR-Q15",
-          "taskId": "tsk_7362170e68735b98ff5cd3f4e27a8efb"
+          "id": "IR-Q58",
+          "taskId": "tsk_e03cbca96b0f4fb8c9b8367b1c461d00"
         },
         {
-          "id": "IR-Q16",
-          "taskId": "tsk_2238be75af1af04d70176984ecd57e8c"
+          "id": "IR-Q59",
+          "taskId": "tsk_f51d23b72b34f473bd04f616f54f3703"
         },
         {
-          "id": "IR-Q02",
-          "taskId": "tsk_d62fd3099c7b4cd6e9e4e3096bd9f21d"
-        },
-        {
-          "id": "IR-Q17",
-          "taskId": "tsk_e72778a454ef164383aaab845795dd65"
+          "id": "IR-Q60",
+          "taskId": "tsk_fd1cb0a17a6ebedffa61d042c499431d"
         }
       ]
     },
     {
-      "name": "Wave 2 · Dec 22–Jan 4: A practice world that fails on command",
+      "name": "Wave 2 · Dec 22–Jan 4: A practice world and previews people can read",
       "start": "2026-12-22",
       "end": "2027-01-04",
       "quests": [
         {
-          "id": "IR-Q18",
-          "taskId": "tsk_bd0de9c5ceffe0c4a9cefb2ac23af909"
+          "id": "IR-Q61",
+          "taskId": "tsk_55ab08f8ec67dc24633b1a663a3d4f65"
         },
         {
-          "id": "IR-Q19",
-          "taskId": "tsk_1b51ed15bb1e4823e1446ecef6354cbf"
+          "id": "IR-Q62",
+          "taskId": "tsk_a910577f8418ca5a9e5403c51300cc34"
         },
         {
-          "id": "IR-Q20",
-          "taskId": "tsk_fe17d09233adbc8df0ccbc4754a8539a"
+          "id": "IR-Q63",
+          "taskId": "tsk_35bc137151042bc43f8a60c53f51894f"
         },
         {
-          "id": "IR-Q21",
-          "taskId": "tsk_1b21a24d9c86cef6fc19858b63a7a648"
+          "id": "IR-Q64",
+          "taskId": "tsk_9d03ded0ed4c12ba6ead91bb70dd4559"
         },
         {
-          "id": "IR-Q22",
-          "taskId": "tsk_be3591f7d90da15d156000258de5c7a8"
+          "id": "IR-Q65",
+          "taskId": "tsk_e17b7827909f37e99d3a421ccc09645b"
         },
         {
-          "id": "IR-Q03",
-          "taskId": "tsk_27abc625a5213e2b295f210da5960f36"
+          "id": "IR-Q66",
+          "taskId": "tsk_677d3a01ce69e51f865fcdda27c9a897"
         },
         {
-          "id": "IR-Q23",
-          "taskId": "tsk_d7738ceae0a864a61f46fe39968a90c1"
-        },
-        {
-          "id": "IR-Q24",
-          "taskId": "tsk_d7ac1a8ad7d268227785a817827a5ca1"
+          "id": "IR-Q67",
+          "taskId": "tsk_3636f49901a13bdfd1380e9448bccde5"
         }
       ]
     },
     {
-      "name": "Wave 3 · Jan 5–18: Readable previews and a step-by-step runner",
+      "name": "Wave 3 · Jan 5–18: Jobs that survive crashes and lost replies",
       "start": "2027-01-05",
       "end": "2027-01-18",
       "quests": [
         {
-          "id": "IR-Q25",
-          "taskId": "tsk_5c7bfdaee53e70096116c396d30cc31a"
+          "id": "IR-Q68",
+          "taskId": "tsk_d16d586996bfb6765005aab7cc2e6268"
         },
         {
-          "id": "IR-Q26",
-          "taskId": "tsk_82baf0dbc7794b42974303abb328587c"
+          "id": "IR-Q69",
+          "taskId": "tsk_8b6a3e480b01e030e45eafb931850cf9"
         },
         {
-          "id": "IR-Q27",
-          "taskId": "tsk_a7bd782a43cfed89b303b3445e524d67"
+          "id": "IR-Q70",
+          "taskId": "tsk_11a8739530577f91db80992e8bb9818c"
         },
         {
-          "id": "IR-Q04",
-          "taskId": "tsk_aac06eb79dddd28c66c6146be33654ec"
+          "id": "IR-Q71",
+          "taskId": "tsk_8703c26f9262af8ce873b89d4359c71a"
         },
         {
-          "id": "IR-Q28",
-          "taskId": "tsk_9496a2f7eb54a41ace82b0380348d676"
+          "id": "IR-Q72",
+          "taskId": "tsk_0c6f97942d9f48640e1b2c6dfdd39ab6"
         },
         {
-          "id": "IR-Q29",
-          "taskId": "tsk_fc4cdfa3cab04e53a1c9f58278655384"
+          "id": "IR-Q73",
+          "taskId": "tsk_910bda7079a029348203dbbef7b29b47"
         },
         {
-          "id": "IR-Q30",
-          "taskId": "tsk_836688f2b688ef003b893c6999e8bf33"
-        },
-        {
-          "id": "IR-Q31",
-          "taskId": "tsk_5271ff01f5da4cd162e08a36df710862"
+          "id": "IR-Q74",
+          "taskId": "tsk_85c07599b79ca594d8a8d3195f8916e9"
         }
       ]
     },
     {
-      "name": "Wave 4 · Jan 19–Feb 1: Survive crashes, lost replies and failed steps",
+      "name": "Wave 4 · Jan 19–Feb 1: Honest undo and the v0.1 release",
       "start": "2027-01-19",
       "end": "2027-02-01",
       "quests": [
         {
-          "id": "IR-Q33",
-          "taskId": "tsk_8faf24947200e6115935b47e5071883a"
+          "id": "IR-Q75",
+          "taskId": "tsk_5e2ef23b477d7d9583aa0ba76ec8781d"
         },
         {
-          "id": "IR-Q34",
-          "taskId": "tsk_9ea9c7b3fbbbeb92a24eda3c0a909d8d"
+          "id": "IR-Q76",
+          "taskId": "tsk_c95a2d63ad3099a332225e8e9c32cea1"
         },
         {
-          "id": "IR-Q32",
-          "taskId": "tsk_ec558192d0108c9a8b7b36649563ecc7"
+          "id": "IR-Q77",
+          "taskId": "tsk_52d8ec96884e08c335e37ac464a93693"
         },
         {
-          "id": "IR-Q05",
-          "taskId": "tsk_417ec720f58c6bf6589cae17cbd7ed22"
+          "id": "IR-Q78",
+          "taskId": "tsk_87ddc8d751318e96516b92543a648bc6"
         },
         {
-          "id": "IR-Q35",
-          "taskId": "tsk_ddfd709e69a72b2dc575b3f8e8aaee05"
+          "id": "IR-Q79",
+          "taskId": "tsk_cb379612848c72a4e16a1e3612eb18ea"
         },
         {
-          "id": "IR-Q36",
-          "taskId": "tsk_0e4f43a187ff16ed304937158e0695f3"
+          "id": "IR-Q80",
+          "taskId": "tsk_5b1c0d8292da65212a04e6a1b0879121"
         },
         {
-          "id": "IR-Q06",
-          "taskId": "tsk_e4f59637b6627cceb346bdc4bc29853f"
-        },
-        {
-          "id": "IR-Q37",
-          "taskId": "tsk_3c4d37bcd9dd33d8852539b0e37747e4"
+          "id": "IR-Q81",
+          "taskId": "tsk_08594295ce0b2c5d243089384d0887c1"
         }
       ]
     },
     {
-      "name": "Wave 5 · Feb 2–15: First release (v0.1) and the MCP guard",
+      "name": "Wave 5 · Feb 2–15: Guard real agents",
       "start": "2027-02-02",
       "end": "2027-02-15",
       "quests": [
         {
-          "id": "IR-Q38",
-          "taskId": "tsk_8093866bb3e078734c0c226c05637268"
+          "id": "IR-Q82",
+          "taskId": "tsk_fd0153c9f9139a4a04b5937641c0c7e3"
         },
         {
-          "id": "IR-Q39",
-          "taskId": "tsk_e82144a5fdb81c8a08f95711a6f6fccd"
+          "id": "IR-Q83",
+          "taskId": "tsk_8b5e832be371a5dedd56027ba1ff475e"
         },
         {
-          "id": "IR-Q40",
-          "taskId": "tsk_f4a28f8a6b0400fde8f602752c9d60f9"
+          "id": "IR-Q84",
+          "taskId": "tsk_8fbddedfb00e8030f189cdcf89c7a043"
         },
         {
-          "id": "IR-Q09",
-          "taskId": "tsk_afb3b8f5c60bbadd1a3b35fa5a8f88dc"
+          "id": "IR-Q85",
+          "taskId": "tsk_722cd722b57a72f4dce450d9e0d5b944"
         },
         {
-          "id": "IR-Q41",
-          "taskId": "tsk_1bebea5f223204d8c7859a2af0676a6a"
+          "id": "IR-Q86",
+          "taskId": "tsk_e121896d8015a8cf267c8ed3a163542d"
         },
         {
-          "id": "IR-Q42",
-          "taskId": "tsk_f3a278eaad6feb8a06c21759ceb37c7e"
+          "id": "IR-Q87",
+          "taskId": "tsk_9efdd7e329d351a6a255847a18f22d9e"
         },
         {
-          "id": "IR-Q43",
-          "taskId": "tsk_9136a465c70ef4d1ba3b4af92635ed6e"
+          "id": "IR-Q88",
+          "taskId": "tsk_3b983374c03f10abc8139054763ccd38"
         },
         {
-          "id": "IR-Q44",
-          "taskId": "tsk_af75f9629ef809e8c2b28ea9ca0b8dbd"
+          "id": "IR-Q89",
+          "taskId": "tsk_6cfcacf5ae5427e71c2afc940df9ef71"
         }
       ]
     },
     {
-      "name": "Wave 6 · Feb 16–Mar 1: Guard real agents, prove connectors honest",
+      "name": "Wave 6 · Feb 16–Mar 1: Connectors that prove they are honest",
       "start": "2027-02-16",
       "end": "2027-03-01",
       "quests": [
         {
-          "id": "IR-Q45",
-          "taskId": "tsk_aed2e880519dc394f5dd580c8468dc39"
+          "id": "IR-Q90",
+          "taskId": "tsk_0c94ec0bc96edb936c5b9a90c84c3be8"
         },
         {
-          "id": "IR-Q51",
-          "taskId": "tsk_6a7289b1f638b40ddb8d4f5fe6a4f50a"
+          "id": "IR-Q91",
+          "taskId": "tsk_8ec42bbc531e164988823be7983b372f"
         },
         {
-          "id": "IR-Q46",
-          "taskId": "tsk_85f1d3a2ba2cf0d8909b015b6cc79416"
+          "id": "IR-Q92",
+          "taskId": "tsk_c3576ef84af61ee4fcb1a13fd5a2a746"
         },
         {
-          "id": "IR-Q07",
-          "taskId": "tsk_1c2b8d09cdc159a4d82941635feaf474"
+          "id": "IR-Q93",
+          "taskId": "tsk_d406f8d9783a8b673c505d09d579f586"
         },
         {
-          "id": "IR-Q47",
-          "taskId": "tsk_a7eefb482acba8e167f03b2471d49fdc"
+          "id": "IR-Q94",
+          "taskId": "tsk_734b7316553ef4830d6a448f425cbbfb"
         },
         {
-          "id": "IR-Q48",
-          "taskId": "tsk_017c5e87cd5270ee067a740c9709660f"
+          "id": "IR-Q95",
+          "taskId": "tsk_e69048a665d315f0027afce72a537858"
         },
         {
-          "id": "IR-Q52",
-          "taskId": "tsk_791bb0fb16752776594fab1662f3408d"
+          "id": "IR-Q96",
+          "taskId": "tsk_41220c0e26d869c9e6cd5e2fdf99cae0"
         },
         {
-          "id": "IR-Q49",
-          "taskId": "tsk_8641d0c75f4c3c853b64d5cc21a81de4"
+          "id": "IR-Q97",
+          "taskId": "tsk_9a03487402dcfbf2b18334dcbf04a22d"
         }
       ]
     }

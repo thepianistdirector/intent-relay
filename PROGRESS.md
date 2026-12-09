@@ -16,8 +16,9 @@ Live status ledger of completed, in-flight, and upcoming work.
 - **T3 Merged (PR #14, `e1eb8dc`) — `W1-T1`:** Strict TypeScript (Node `^22.12.0 || ^24.0.0 || >=26.0.0`) and Vitest workspace with zero runtime dependencies; declarative operation contracts (`read`/`prepare`/`commit`/`reconcile`/`compensate`, permission scopes, required preconditions, honest reversibility); canonical-JSON SHA-256 approval binding (`createApproval` / `verifyApproval`) that fails closed on any argument, target or precondition change and rejects values the digest cannot cover (non-plain objects, sparse arrays, hidden or symbol keys); 4 supplier-order example contracts; `npm ci && npm run typecheck && npm test` in CI. Reviewed by GPT-6.2 Astra over 4 rounds.
 - **Scope stop (owner, ~14:30Z):** One foundational task only. Unmerged follow-on work (`W1-T2` scenario pack, `W2-T1` synthetic services, `W2-T2` change preview, a failing `W3-T1` engine test) is parked on branch `park/v0.1-w1t2-w3t1`; PR #15 closed unmerged.
 
+- **Quality re-plan (owner via root, 2026-12-09):** Merged 49 small quests into 24 substantial ones and added 21 new quests (IR-Q53–IR-Q97, issues #63–#107); one Tanduna plan with six two-week waves replaces the earlier three, and each replaced quest is superseded on Tanduna and closed on GitHub. IR-Q01 stays as published.
 - **Depth pass (owner, 2026-12-08 ~16:25Z):** Rewrote README and ROADMAP for newcomers (3 months, 12 months, 3 and 5 years); planned the next three months as 7 waves and 46 quests (IR-Q02–IR-Q07, IR-Q09, IR-Q11–IR-Q49) with GitHub issues #4–#9, #11, #19–#57 and Tanduna tasks; added Codex-made illustrations under `docs/assets/`.
 
 ## Next Up
 
-- Contributors work the seven published waves in order (see [ROADMAP.md](ROADMAP.md)); Wave 1 starts with IR-Q11.
+- Contributors work the six published two-week waves in order (see [ROADMAP.md](ROADMAP.md)); Wave 1 starts with IR-Q53, IR-Q56, IR-Q57, IR-Q59 and IR-Q60.
