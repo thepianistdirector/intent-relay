@@ -2,11 +2,11 @@
 
 Thank you for helping build an honest, inspectable execution layer for AI agents.
 
-You can contribute through **[Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay)**, where the next three months are published as seven waves of quests, or directly through a **GitHub Pull Request** on the matching issue. GitHub holds the source code, CI checks, and review history; Tanduna coordinates quests and contributor workflows.
+You can contribute through **[Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay)**, where the next three months are published as six two-week waves of quests, or directly through a **GitHub Pull Request** on the matching issue. GitHub holds the source code, CI checks, and review history; Tanduna coordinates quests and contributor workflows.
 
 ## Finding Something to Work On
 
-1. Pick a quest whose `dependsOn` quests (in [tanduna/quests.json](tanduna/quests.json) and in each issue) have all merged. In Wave 1 start with [IR-Q11](https://github.com/thepianistdirector/intent-relay/issues/19), the failure-scenario format; the other Wave 1 scenario quests build on it. Issues labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) or [`good first issue`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Agood+first+issue) list their dependencies too.
+1. Pick a quest whose `dependsOn` quests (in [tanduna/quests.json](tanduna/quests.json) and in each issue) have all merged. In Wave 1, quests with no dependencies are [IR-Q53](https://github.com/thepianistdirector/intent-relay/issues/63) (the failure format), [IR-Q56](https://github.com/thepianistdirector/intent-relay/issues/66) (the contract linter), [IR-Q57](https://github.com/thepianistdirector/intent-relay/issues/67) (the practice stock system), [IR-Q59](https://github.com/thepianistdirector/intent-relay/issues/69) (the crash-safe log) and [IR-Q60](https://github.com/thepianistdirector/intent-relay/issues/70) (plan approvals). Issues labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) or [`good first issue`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Agood+first+issue) list their dependencies too.
 2. Review [ROADMAP.md](ROADMAP.md) and [PROGRESS.md](PROGRESS.md) to see the current milestone and active branches.
 3. Comment on the issue before starting larger work so contributors do not duplicate effort.
 

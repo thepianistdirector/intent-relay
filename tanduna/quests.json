@@ -32,888 +32,720 @@
       "prerequisiteMilestone": "W1-T1 (merged in PR #14)"
     },
     {
-      "id": "IR-Q11",
-      "title": "Define the failure-scenario format and loader",
+      "id": "IR-Q53",
+      "title": "Write multi-app failures down in one checked format, with a command that validates them",
       "quarter": "Q1",
       "milestone": "W1",
       "wave": 1,
-      "difficulty": "M",
+      "difficulty": "L",
       "labels": [
         "quest"
       ],
-      "objective": "Every later feature is tested against the same written-down failures, so we need one strict format for them. This quest defines what a scenario must say (what is known, what is unknown, what is safe to do next) and a loader that rejects vague or dishonest scenarios.",
+      "objective": "Contributors and the engine share one strict, machine-checked description of how multi-app jobs fail. A scenario says what is known, what is unknown and what is safe to do next; the loader rejects dishonest ones, and one command checks every contract and scenario before CI does.",
       "work": [
         "Add TypeScript types for a scenario: id, title, steps, the failure point, known state, unknown state, safe next actions and forbidden actions.",
         "Add a loader that reads every `scenarios/*.json` file and a validator that returns field-level errors.",
         "The validator must reject a scenario that proposes automatic rollback of an irreversible step or a blind retry after an ambiguous timeout.",
-        "Add one minimal valid example scenario file and tests. A reference draft exists on branch `park/v0.1-w1t2-w3t1` (unreviewed); you may start from it, but the acceptance criteria below are what counts."
-      ],
-      "acceptanceCriteria": [
-        "Loading `scenarios/` returns typed scenarios and fails with a field-level error on a malformed file.",
-        "A scenario that marks an irreversible step as rolled back is rejected with a named error.",
-        "A scenario whose safe next action after an ambiguous timeout is a retry without reconciliation is rejected.",
-        "Tests cover one valid file and each rejection rule."
-      ],
-      "scopePaths": [
-        "src/scenarios/",
-        "scenarios/",
-        "tests/scenarios/"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/scenarios/format.test.ts",
-      "expectedDeliverable": "A PR adding the scenario types, loader, validator, one example scenario and tests.",
-      "dependsOn": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/19"
-    },
-    {
-      "id": "IR-Q12",
-      "title": "Write the scenario: the request timed out before it was sent",
-      "quarter": "Q1",
-      "milestone": "W1",
-      "wave": 1,
-      "difficulty": "S",
-      "labels": [
-        "quest",
-        "good first issue"
-      ],
-      "objective": "The easiest failure to handle safely is one where nothing reached the provider. Writing it down precisely teaches the engine when a retry is actually safe.",
-      "work": [
-        "Add `scenarios/timeout-before-send.json` following the scenario format from IR-Q11.",
-        "Describe each step, the exact failure point, what is known, what is unknown, safe next actions and forbidden actions.",
-        "Add `tests/scenarios/timeout-before-send.test.ts` asserting the invariants below through the loader."
-      ],
-      "acceptanceCriteria": [
-        "The file loads and validates with no errors.",
-        "The scenario states that provider state is unchanged and that a retry with the same idempotency key is the safe next action.",
-        "The test fails if the key invariant is removed from the file."
-      ],
-      "scopePaths": [
-        "scenarios/timeout-before-send.json",
-        "tests/scenarios/timeout-before-send.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/scenarios/timeout-before-send.test.ts",
-      "expectedDeliverable": "A PR adding `scenarios/timeout-before-send.json` and its test.",
-      "dependsOn": [
-        "IR-Q11"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/20"
-    },
-    {
-      "id": "IR-Q13",
-      "title": "Write the scenario: the provider committed but the reply was lost",
-      "quarter": "Q1",
-      "milestone": "W1",
-      "wave": 1,
-      "difficulty": "S",
-      "labels": [
-        "quest",
-        "good first issue"
-      ],
-      "objective": "This is the failure that causes double orders and double charges. The scenario pins down that the outcome is unknown until checked, never assumed.",
-      "work": [
-        "Add `scenarios/ambiguous-after-commit.json` following the scenario format from IR-Q11.",
-        "Describe each step, the exact failure point, what is known, what is unknown, safe next actions and forbidden actions.",
-        "Add `tests/scenarios/ambiguous-after-commit.test.ts` asserting the invariants below through the loader."
-      ],
-      "acceptanceCriteria": [
-        "The file loads and validates with no errors.",
-        "The scenario marks the step `ambiguous`, lists reconciliation by idempotency key or resource state as the only safe next action, and forbids a blind retry.",
-        "The test fails if the key invariant is removed from the file."
-      ],
-      "scopePaths": [
-        "scenarios/ambiguous-after-commit.json",
-        "tests/scenarios/ambiguous-after-commit.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/scenarios/ambiguous-after-commit.test.ts",
-      "expectedDeliverable": "A PR adding `scenarios/ambiguous-after-commit.json` and its test.",
-      "dependsOn": [
-        "IR-Q11"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/21"
-    },
-    {
-      "id": "IR-Q14",
-      "title": "Write the scenario: the same request arrived twice",
-      "quarter": "Q1",
-      "milestone": "W1",
-      "wave": 1,
-      "difficulty": "S",
-      "labels": [
-        "quest",
-        "good first issue"
-      ],
-      "objective": "Networks and queues deliver twice. The scenario fixes what a correct system shows: one effect, two deliveries, and a record of the duplicate.",
-      "work": [
-        "Add `scenarios/duplicate-delivery.json` following the scenario format from IR-Q11.",
-        "Describe each step, the exact failure point, what is known, what is unknown, safe next actions and forbidden actions.",
-        "Add `tests/scenarios/duplicate-delivery.test.ts` asserting the invariants below through the loader."
-      ],
-      "acceptanceCriteria": [
-        "The file loads and validates with no errors.",
-        "The scenario states the provider applied the change once and that the second delivery must be recognised by its idempotency key.",
-        "The test fails if the key invariant is removed from the file."
-      ],
-      "scopePaths": [
-        "scenarios/duplicate-delivery.json",
-        "tests/scenarios/duplicate-delivery.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/scenarios/duplicate-delivery.test.ts",
-      "expectedDeliverable": "A PR adding `scenarios/duplicate-delivery.json` and its test.",
-      "dependsOn": [
-        "IR-Q11"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/22"
-    },
-    {
-      "id": "IR-Q15",
-      "title": "Write the scenario: the world changed between approval and execution",
-      "quarter": "Q1",
-      "milestone": "W1",
-      "wave": 1,
-      "difficulty": "S",
-      "labels": [
-        "quest",
-        "good first issue"
-      ],
-      "objective": "A person approved a plan when stock was 50; by execution it is 3. The scenario makes clear the job must stop and ask again rather than act on stale facts.",
-      "work": [
-        "Add `scenarios/stale-precondition.json` following the scenario format from IR-Q11.",
-        "Describe each step, the exact failure point, what is known, what is unknown, safe next actions and forbidden actions.",
-        "Add `tests/scenarios/stale-precondition.test.ts` asserting the invariants below through the loader."
-      ],
-      "acceptanceCriteria": [
-        "The file loads and validates with no errors.",
-        "The scenario requires the step to fail closed before commit, with a new preview and approval as the safe next action.",
-        "The test fails if the key invariant is removed from the file."
-      ],
-      "scopePaths": [
-        "scenarios/stale-precondition.json",
-        "tests/scenarios/stale-precondition.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/scenarios/stale-precondition.test.ts",
-      "expectedDeliverable": "A PR adding `scenarios/stale-precondition.json` and its test.",
-      "dependsOn": [
-        "IR-Q11"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/23"
-    },
-    {
-      "id": "IR-Q16",
-      "title": "Write the scenario: an email went out, then a later step failed",
-      "quarter": "Q1",
-      "milestone": "W1",
-      "wave": 1,
-      "difficulty": "S",
-      "labels": [
-        "quest",
-        "good first issue"
-      ],
-      "objective": "Some actions cannot be taken back. This scenario shows the honest outcome: undo what can be undone and hand the rest to a person with clear steps.",
-      "work": [
-        "Add `scenarios/irreversible-then-failure.json` following the scenario format from IR-Q11.",
-        "Describe each step, the exact failure point, what is known, what is unknown, safe next actions and forbidden actions.",
-        "Add `tests/scenarios/irreversible-then-failure.test.ts` asserting the invariants below through the loader."
-      ],
-      "acceptanceCriteria": [
-        "The file loads and validates with no errors.",
-        "The scenario forbids marking the sent email as rolled back and requires a human recovery task naming the recipient and message.",
-        "The test fails if the key invariant is removed from the file."
-      ],
-      "scopePaths": [
-        "scenarios/irreversible-then-failure.json",
-        "tests/scenarios/irreversible-then-failure.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/scenarios/irreversible-then-failure.test.ts",
-      "expectedDeliverable": "A PR adding `scenarios/irreversible-then-failure.json` and its test.",
-      "dependsOn": [
-        "IR-Q11"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/24"
-    },
-    {
-      "id": "IR-Q02",
-      "title": "Write the scenario: a batch was half-applied, then rate-limited",
-      "quarter": "Q1",
-      "milestone": "W1",
-      "wave": 1,
-      "difficulty": "S",
-      "labels": [
-        "quest",
-        "good first issue"
-      ],
-      "objective": "Bulk updates often fail midway with 'too many requests'. The scenario teaches the engine to split items into applied, unknown and untouched instead of retrying the whole batch.",
-      "work": [
-        "Add `scenarios/rate-limited-batch.json` describing an HTTP 429 after part of a batch was applied.",
-        "List applied, unknown and unattempted items separately, with reconciliation before any retry.",
-        "Add `tests/scenarios/rate-limited-batch.test.ts`."
-      ],
-      "acceptanceCriteria": [
-        "The scenario distinguishes applied, unknown and unattempted items.",
-        "Safe next actions require reconciliation before retrying unapplied items and forbid a full-batch retry.",
-        "The file loads and validates with no errors."
-      ],
-      "scopePaths": [
-        "scenarios/rate-limited-batch.json",
-        "tests/scenarios/rate-limited-batch.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/scenarios/rate-limited-batch.test.ts",
-      "expectedDeliverable": "A PR adding the rate-limited batch scenario and its test.",
-      "dependsOn": [
-        "IR-Q11"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/4"
-    },
-    {
-      "id": "IR-Q17",
-      "title": "Add a command that checks every contract and scenario",
-      "quarter": "Q1",
-      "milestone": "W1",
-      "wave": 1,
-      "difficulty": "S",
-      "labels": [
-        "quest",
-        "good first issue"
-      ],
-      "objective": "Contributors need one command that says whether their contract or scenario is valid before CI does. This makes the catalogue safe to grow quickly.",
-      "work": [
+        "Add one minimal valid example scenario file and tests. A reference draft exists on branch `park/v0.1-w1t2-w3t1` (unreviewed); you may start from it, but the acceptance criteria below are what counts.",
         "Add `scripts/check-catalog.mjs` (or a small TS entry run with the existing toolchain) that validates every example contract and every scenario file.",
         "Add an `npm run check-catalog` script and call it from CI after the tests.",
         "Print one line per file with pass or the first error."
       ],
       "acceptanceCriteria": [
+        "Loading `scenarios/` returns typed scenarios and fails with a field-level error on a malformed file.",
+        "A scenario that marks an irreversible step as rolled back is rejected with a named error.",
+        "A scenario whose safe next action after an ambiguous timeout is a retry without reconciliation is rejected.",
+        "Tests cover one valid file and each rejection rule.",
         "`npm run check-catalog` exits 0 on main and non-zero when a scenario or contract is broken.",
         "CI runs it on every pull request.",
         "A test or self-test proves a broken file is reported."
       ],
       "scopePaths": [
+        "src/scenarios/",
+        "scenarios/",
+        "tests/scenarios/",
         "scripts/",
         "package.json",
         ".github/workflows/ci.yml",
         "tests/catalog.test.ts"
       ],
-      "testCommand": "npm run typecheck && npm test -- tests/catalog.test.ts",
-      "expectedDeliverable": "A PR adding the catalogue check command and wiring it into CI.",
-      "dependsOn": [
-        "IR-Q11"
+      "testCommand": "npm run typecheck && npm test -- tests/scenarios/format.test.ts tests/catalog.test.ts",
+      "expectedDeliverable": "A PR adding the scenario format, loader, validator, the catalogue check command, CI wiring and tests.",
+      "dependsOn": [],
+      "replaces": [
+        "IR-Q11",
+        "IR-Q17"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/25"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/63"
     },
     {
-      "id": "IR-Q18",
-      "title": "Build a fake inventory service with versioned stock",
+      "id": "IR-Q54",
+      "title": "Write down the lost-reply failures: timeouts, committed-but-unanswered and duplicates",
       "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 2,
+      "milestone": "W1",
+      "wave": 1,
       "difficulty": "M",
       "labels": [
         "quest"
       ],
-      "objective": "Everything else is tested against this fake stock system, so it must behave like a real one: versions, concurrent changes, and readable state. No real accounts are ever needed.",
+      "objective": "The three failures behind double orders and double charges are written down as checked scenarios, so every later feature is tested against the same honest answer: retry only when nothing was sent, reconcile when the outcome is unknown, and recognise a duplicate by its idempotency key.",
+      "work": [
+        "Add `scenarios/timeout-before-send.json`, `scenarios/ambiguous-after-commit.json`, `scenarios/duplicate-delivery.json` following the scenario format from IR-Q53.",
+        "For each, describe every step, the exact failure point, what is known, what is unknown, safe next actions and forbidden actions.",
+        "Add one test per scenario under `tests/scenarios/` that loads it through the loader and asserts its key invariant."
+      ],
+      "acceptanceCriteria": [
+        "All three files load and validate with no errors.",
+        "`timeout-before-send`: provider state is unchanged and a retry with the same idempotency key is the only safe next action.",
+        "`ambiguous-after-commit`: the step is `ambiguous`, reconciliation by idempotency key or resource state is the only safe next action, and a blind retry is forbidden.",
+        "`duplicate-delivery`: the provider applied the change once and the second delivery is recognised by its idempotency key.",
+        "Each test fails if its scenario's key invariant is removed from the file."
+      ],
+      "scopePaths": [
+        "scenarios/timeout-before-send.json",
+        "tests/scenarios/timeout-before-send.test.ts",
+        "scenarios/ambiguous-after-commit.json",
+        "tests/scenarios/ambiguous-after-commit.test.ts",
+        "scenarios/duplicate-delivery.json",
+        "tests/scenarios/duplicate-delivery.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/scenarios/timeout-before-send.test.ts tests/scenarios/ambiguous-after-commit.test.ts tests/scenarios/duplicate-delivery.test.ts",
+      "expectedDeliverable": "A PR adding the three scenario files and their tests.",
+      "dependsOn": [
+        "IR-Q53"
+      ],
+      "replaces": [
+        "IR-Q12",
+        "IR-Q13",
+        "IR-Q14"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/64"
+    },
+    {
+      "id": "IR-Q55",
+      "title": "Write down the stale-approval, irreversible-step and half-applied-batch failures",
+      "quarter": "Q1",
+      "milestone": "W1",
+      "wave": 1,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "The failures that tempt systems to lie are written down as checked scenarios: an approval based on facts that changed, an email that cannot be unsent, and a batch cut off by a rate limit. Each names the only honest next step.",
+      "work": [
+        "Add `scenarios/stale-precondition.json`, `scenarios/irreversible-then-failure.json`, `scenarios/rate-limited-batch.json` following the scenario format from IR-Q53.",
+        "For each, describe every step, the exact failure point, what is known, what is unknown, safe next actions and forbidden actions.",
+        "Add one test per scenario under `tests/scenarios/` that loads it through the loader and asserts its key invariant."
+      ],
+      "acceptanceCriteria": [
+        "All three files load and validate with no errors.",
+        "`stale-precondition`: the step fails closed before commit, with a new preview and approval as the safe next action.",
+        "`irreversible-then-failure`: the sent email is never marked rolled back and a human recovery task names the recipient and message.",
+        "`rate-limited-batch`: applied, unknown and unattempted items are listed apart, reconciliation comes before retrying unapplied items, and a full-batch retry is forbidden.",
+        "Each test fails if its scenario's key invariant is removed from the file."
+      ],
+      "scopePaths": [
+        "scenarios/stale-precondition.json",
+        "tests/scenarios/stale-precondition.test.ts",
+        "scenarios/irreversible-then-failure.json",
+        "tests/scenarios/irreversible-then-failure.test.ts",
+        "scenarios/rate-limited-batch.json",
+        "tests/scenarios/rate-limited-batch.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/scenarios/stale-precondition.test.ts tests/scenarios/irreversible-then-failure.test.ts tests/scenarios/rate-limited-batch.test.ts",
+      "expectedDeliverable": "A PR adding the three scenario files and their tests.",
+      "dependsOn": [
+        "IR-Q53"
+      ],
+      "replaces": [
+        "IR-Q15",
+        "IR-Q16",
+        "IR-Q02"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/65"
+    },
+    {
+      "id": "IR-Q56",
+      "title": "Explain unsafe operation contracts before they run",
+      "quarter": "Q1",
+      "milestone": "W1",
+      "wave": 1,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "A developer who writes an operation contract is told, in plain words and before anything runs, why it is unsafe and how to fix it. Schema validation catches malformed contracts; this catches well-formed ones that would still lie or double-write under failure.",
+      "work": [
+        "Add `lintContract(contract)` in `src/contracts/lint.ts` returning findings with a rule id, severity, message and fix hint.",
+        "Rules: a non-idempotent write without a reconcile strategy; an `irreversible` effect without human recovery text; a `compensatable` effect without a compensation operation; a write with no preconditions; a permission scope wider than the effect needs.",
+        "Run it over `src/examples/` and fix or annotate any finding there.",
+        "Expose `npm run lint:contracts` that prints findings and exits non-zero on an error-level finding."
+      ],
+      "acceptanceCriteria": [
+        "Each rule has a test with one contract that triggers it and one that does not.",
+        "Every message names the field and gives a fix hint a newcomer can act on.",
+        "`npm run lint:contracts` exits 0 on the shipped examples and non-zero on a contract that breaks any error-level rule."
+      ],
+      "scopePaths": [
+        "src/contracts/lint.ts",
+        "src/contracts/index.ts",
+        "src/examples/",
+        "scripts/",
+        "package.json",
+        "tests/contracts/lint.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/contracts/lint.test.ts",
+      "expectedDeliverable": "A PR adding the contract linter, its command and tests.",
+      "dependsOn": [],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/66"
+    },
+    {
+      "id": "IR-Q57",
+      "title": "A practice stock and reservation system that behaves like a real one",
+      "quarter": "Q1",
+      "milestone": "W1",
+      "wave": 1,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Anyone can test an agent against a local stock and reservation system that behaves like a real supplier's: versioned stock, concurrent edits rejected by version, and reservations that never double-hold stock for a repeated idempotency key. No real account is touched.",
       "work": [
         "Add an in-memory `InventoryService` with `getStock(sku)`, `adjust(sku, delta, expectedVersion)` and a version counter per SKU.",
         "Reject writes whose expected version is stale.",
-        "Expose a snapshot method for tests. A reference draft exists on branch `park/v0.1-w1t2-w3t1` (unreviewed); you may start from it, but the acceptance criteria below are what counts."
-      ],
-      "acceptanceCriteria": [
-        "Reads return stock and version; a write with a stale version is rejected.",
-        "The service is deterministic: the same calls give the same state.",
-        "Tests cover read, successful write and stale-version rejection."
-      ],
-      "scopePaths": [
-        "src/fixtures/inventory.ts",
-        "src/fixtures/index.ts",
-        "tests/fixtures/inventory.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/fixtures/inventory.test.ts",
-      "expectedDeliverable": "A PR adding the fake inventory service and tests.",
-      "dependsOn": [
-        "IR-Q11"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/26"
-    },
-    {
-      "id": "IR-Q19",
-      "title": "Build a fake reservation service with idempotency keys",
-      "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 2,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "Holding stock for an order is the step most often duplicated by retries. This service shows what correct behaviour looks like: the same key never reserves twice.",
-      "work": [
+        "Expose a snapshot method for tests. A reference draft exists on branch `park/v0.1-w1t2-w3t1` (unreviewed); you may start from it, but the acceptance criteria below are what counts.",
         "Add `ReservationService` with `hold(sku, qty, idempotencyKey)`, `release(holdId)` and `findByKey(key)`.",
         "A repeated `hold` with the same key returns the original hold instead of creating a second one.",
         "Holds reduce available stock through the inventory service."
       ],
       "acceptanceCriteria": [
+        "Reads return stock and version; a write with a stale version is rejected.",
+        "The service is deterministic: the same calls give the same state.",
+        "Tests cover read, successful write and stale-version rejection.",
         "Two holds with the same key produce one hold and one stock change.",
         "`release` restores stock exactly once.",
         "`findByKey` finds a hold created before a simulated lost reply."
       ],
       "scopePaths": [
+        "src/fixtures/inventory.ts",
+        "src/fixtures/index.ts",
+        "tests/fixtures/inventory.test.ts",
         "src/fixtures/reservation.ts",
         "tests/fixtures/reservation.test.ts"
       ],
-      "testCommand": "npm run typecheck && npm test -- tests/fixtures/reservation.test.ts",
-      "expectedDeliverable": "A PR adding the fake reservation service and tests.",
-      "dependsOn": [
-        "IR-Q18"
+      "testCommand": "npm run typecheck && npm test -- tests/fixtures/inventory.test.ts tests/fixtures/reservation.test.ts",
+      "expectedDeliverable": "A PR adding the practice inventory and reservation services and their tests.",
+      "dependsOn": [],
+      "replaces": [
+        "IR-Q18",
+        "IR-Q19"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/27"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/67"
     },
     {
-      "id": "IR-Q20",
-      "title": "Build a fake draft-order service that can be voided",
+      "id": "IR-Q58",
+      "title": "A practice draft-order system you can void and a supplier mailbox that cannot unsend",
       "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 2,
+      "milestone": "W1",
+      "wave": 1,
       "difficulty": "M",
       "labels": [
         "quest"
       ],
-      "objective": "The last write in the demo workflow creates a draft purchase order. It must be voidable, so the undo path has something real to undo.",
+      "objective": "The practice world gains the last two steps of the supplier-order story: draft purchase orders that can be voided, so undo has something real to undo, and a supplier mailbox that records every message and offers no way to take one back.",
       "work": [
         "Add `DraftOrderService` with `create(supplierId, lines, idempotencyKey)`, `void(orderId)` and `findByKey(key)`.",
-        "Voiding is idempotent and leaves an audit record."
-      ],
-      "acceptanceCriteria": [
-        "Creating twice with one key yields one draft order.",
-        "Voiding twice is safe and recorded once.",
-        "Tests cover create, duplicate create, void and lookup by key."
-      ],
-      "scopePaths": [
-        "src/fixtures/draft-order.ts",
-        "tests/fixtures/draft-order.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/fixtures/draft-order.test.ts",
-      "expectedDeliverable": "A PR adding the fake draft-order service and tests.",
-      "dependsOn": [
-        "IR-Q18"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/28"
-    },
-    {
-      "id": "IR-Q21",
-      "title": "Build a fake supplier email service that cannot unsend",
-      "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 2,
-      "difficulty": "S",
-      "labels": [
-        "quest"
-      ],
-      "objective": "Real systems have actions that cannot be undone. This fake one records every message sent and offers no way to take it back, so the project is forced to stay honest.",
-      "work": [
+        "Voiding is idempotent and leaves an audit record.",
         "Add `SupplierNotificationService` with `send(supplierId, messageDigest, idempotencyKey)` and `sentMessages()`.",
         "Provide no unsend or delete method."
       ],
       "acceptanceCriteria": [
+        "Creating twice with one key yields one draft order.",
+        "Voiding twice is safe and recorded once.",
+        "Tests cover create, duplicate create, void and lookup by key.",
         "A sent message is recorded once per idempotency key.",
         "The service exposes no method that removes a sent message (checked by a test on its public surface)."
       ],
       "scopePaths": [
+        "src/fixtures/draft-order.ts",
+        "tests/fixtures/draft-order.test.ts",
         "src/fixtures/notification.ts",
         "tests/fixtures/notification.test.ts"
       ],
-      "testCommand": "npm run typecheck && npm test -- tests/fixtures/notification.test.ts",
-      "expectedDeliverable": "A PR adding the fake supplier email service and tests.",
+      "testCommand": "npm run typecheck && npm test -- tests/fixtures/draft-order.test.ts tests/fixtures/notification.test.ts",
+      "expectedDeliverable": "A PR adding the practice draft-order and supplier mailbox services and their tests.",
       "dependsOn": [
-        "IR-Q18"
+        "IR-Q57"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/29"
-    },
-    {
-      "id": "IR-Q22",
-      "title": "Add switchable failures to the fake services",
-      "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 2,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "To test recovery we must be able to say 'fail this call before it applies' or 'apply it, then lose the reply'. This quest adds that switch to every fake service.",
-      "work": [
-        "Add a `FaultPlan` that targets a service, an operation and a call number, with modes `fail_before_apply` and `fail_after_apply`.",
-        "Wire it into the inventory, reservation, draft-order and notification services.",
-        "`fail_after_apply` must apply the change and then throw a timeout-like error."
-      ],
-      "acceptanceCriteria": [
-        "With `fail_before_apply` the provider state is unchanged.",
-        "With `fail_after_apply` the change is applied and the caller sees a timeout.",
-        "Tests cover both modes on at least two services."
-      ],
-      "scopePaths": [
-        "src/fixtures/faults.ts",
-        "src/fixtures/",
-        "tests/fixtures/faults.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/fixtures/faults.test.ts",
-      "expectedDeliverable": "A PR adding switchable failures and tests.",
-      "dependsOn": [
-        "IR-Q19",
+      "replaces": [
         "IR-Q20",
         "IR-Q21"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/30"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/68"
     },
     {
-      "id": "IR-Q03",
-      "title": "Add repeatable slow replies and timeouts to the fake services",
+      "id": "IR-Q59",
+      "title": "Record every step of a job in a crash-safe log with honest states",
       "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 2,
-      "difficulty": "M",
+      "milestone": "W1",
+      "wave": 1,
+      "difficulty": "L",
       "labels": [
         "quest"
       ],
-      "objective": "Timeouts in real life are random; tests must not be. Seeded delay profiles let anyone reproduce the exact same lost-reply race on any machine.",
-      "work": [
-        "Add seeded latency profiles to the fault plan using a small deterministic random generator (no wall-clock sleeps in tests).",
-        "Support a timeout threshold that turns a slow reply into `fail_before_apply` or `fail_after_apply` depending on when it fires."
-      ],
-      "acceptanceCriteria": [
-        "The same seed reproduces the same outcomes across runs.",
-        "Tests prove both timeout-before-apply and timeout-after-apply without real sleeping."
-      ],
-      "scopePaths": [
-        "src/fixtures/",
-        "tests/fixtures/latency.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/fixtures/latency.test.ts",
-      "expectedDeliverable": "A PR adding seeded latency profiles and tests.",
-      "dependsOn": [
-        "IR-Q22"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/5"
-    },
-    {
-      "id": "IR-Q23",
-      "title": "Let the scenarios drive the fake services",
-      "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 2,
-      "difficulty": "S",
-      "labels": [
-        "quest"
-      ],
-      "objective": "The written scenarios and the fake services should agree. This quest turns each scenario into a fault plan, so a scenario file is also a runnable test.",
-      "work": [
-        "Add `scenarioToFaultPlan(scenario)` mapping a scenario's failure point to a fault plan.",
-        "Add a test that runs each wave-1 scenario's failure against the fake services and checks the provider state matches the scenario's 'known state'."
-      ],
-      "acceptanceCriteria": [
-        "Every scenario in `scenarios/` maps to a fault plan or is explicitly marked not executable.",
-        "For each executable scenario the resulting provider state matches the scenario's known state."
-      ],
-      "scopePaths": [
-        "src/fixtures/scenario-bridge.ts",
-        "tests/fixtures/scenario-bridge.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/fixtures/scenario-bridge.test.ts",
-      "expectedDeliverable": "A PR adding the scenario-to-fault bridge and tests.",
-      "dependsOn": [
-        "IR-Q22",
-        "IR-Q02",
-        "IR-Q12",
-        "IR-Q13",
-        "IR-Q14",
-        "IR-Q15",
-        "IR-Q16"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/31"
-    },
-    {
-      "id": "IR-Q24",
-      "title": "Describe a multi-step job as a plan with one fingerprint",
-      "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 3,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "A person approves a whole job, not a single call. The plan groups ordered steps and gives the whole thing one fingerprint, so changing any step changes the fingerprint.",
-      "work": [
-        "Add a `Plan` type: id and ordered steps, each with a contract, a proposed action and the steps it depends on.",
-        "Compute a canonical plan digest from every step's action digest using the existing canonical JSON.",
-        "Reject cycles and references to unknown steps."
-      ],
-      "acceptanceCriteria": [
-        "Reordering object keys does not change the digest; changing any argument does.",
-        "A plan with a dependency cycle or an unknown step is rejected.",
-        "Tests cover digest stability and both rejections."
-      ],
-      "scopePaths": [
-        "src/plan/",
-        "tests/plan/plan.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/plan/plan.test.ts",
-      "expectedDeliverable": "A PR adding the plan model and tests.",
-      "dependsOn": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/32"
-    },
-    {
-      "id": "IR-Q25",
-      "title": "Build the change preview a person reads before approving",
-      "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 3,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "People approve what they can read. The preview lists every record that will change, the permissions used, and which steps can never be undone.",
-      "work": [
-        "Add `buildChangePreview(plan)` returning affected records, the union of required permissions, reversibility per step and the plan digest.",
-        "Mark irreversible steps clearly in the structure. A reference draft exists on branch `park/v0.1-w1t2-w3t1` (unreviewed); you may start from it, but the acceptance criteria below are what counts."
-      ],
-      "acceptanceCriteria": [
-        "The preview lists every target record and permission in the plan.",
-        "A plan with an irreversible step sets an explicit flag and names that step.",
-        "Tests cover a reversible-only plan and a plan with an irreversible step."
-      ],
-      "scopePaths": [
-        "src/preview/",
-        "tests/preview/preview.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/preview/preview.test.ts",
-      "expectedDeliverable": "A PR adding the structured change preview and tests.",
-      "dependsOn": [
-        "IR-Q24"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/33"
-    },
-    {
-      "id": "IR-Q26",
-      "title": "Print the change preview for terminals and Markdown",
-      "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 3,
-      "difficulty": "S",
-      "labels": [
-        "quest",
-        "good first issue"
-      ],
-      "objective": "Most first users will approve from a terminal or a pull-request comment. A clean printed preview makes the approval meaningful instead of a blind 'yes'.",
-      "work": [
-        "Add `renderPreviewMarkdown(preview)` and `renderPreviewText(preview)`.",
-        "Irreversible steps get a visible warning line saying they cannot be rolled back.",
-        "Escape untrusted strings so arguments cannot break the layout."
-      ],
-      "acceptanceCriteria": [
-        "Output names every affected record and permission.",
-        "Irreversible steps show the warning; reversible ones do not.",
-        "Snapshot or string tests cover both renderers and an argument containing Markdown characters."
-      ],
-      "scopePaths": [
-        "src/preview/render.ts",
-        "tests/preview/render.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/preview/render.test.ts",
-      "expectedDeliverable": "A PR adding both renderers and tests.",
-      "dependsOn": [
-        "IR-Q25"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/34"
-    },
-    {
-      "id": "IR-Q27",
-      "title": "Approve a whole plan and void it if anything changes",
-      "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 3,
-      "difficulty": "S",
-      "labels": [
-        "quest",
-        "good first issue"
-      ],
-      "objective": "An approval must cover the exact plan the person saw. If the agent edits one quantity afterwards, the approval stops working.",
-      "work": [
-        "Add `approvePlan` and `verifyPlanApproval` built on the existing per-action approval binding.",
-        "Return which steps lost their approval and why (changed arguments, target, preconditions, expiry or missing permission)."
-      ],
-      "acceptanceCriteria": [
-        "A plan approved and then unchanged verifies.",
-        "Changing one argument in one step fails verification and names that step.",
-        "Tests cover argument, target and precondition changes and an expired approval."
-      ],
-      "scopePaths": [
-        "src/plan/approval.ts",
-        "tests/plan/approval.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/plan/approval.test.ts",
-      "expectedDeliverable": "A PR adding plan approval and verification with tests.",
-      "dependsOn": [
-        "IR-Q24"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/35"
-    },
-    {
-      "id": "IR-Q04",
-      "title": "Show exactly which field changed when an approval is voided",
-      "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 3,
-      "difficulty": "S",
-      "labels": [
-        "quest",
-        "good first issue"
-      ],
-      "objective": "'Approval invalid' is not enough for a person to act on. Showing 'quantity: 10 -> 100' side by side tells them what the agent changed.",
-      "work": [
-        "When plan verification fails, produce a field-level diff between the approved snapshot and the current action.",
-        "Render the diff in the Markdown and text previews."
-      ],
-      "acceptanceCriteria": [
-        "The diff names each changed key with old and new values.",
-        "Tests cover a changed quantity, a changed target record and a changed precondition."
-      ],
-      "scopePaths": [
-        "src/preview/",
-        "src/plan/",
-        "tests/preview/diff.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/preview/diff.test.ts",
-      "expectedDeliverable": "A PR adding approval diffs and tests.",
-      "dependsOn": [
-        "IR-Q26",
-        "IR-Q27"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/6"
-    },
-    {
-      "id": "IR-Q28",
-      "title": "Publish the preview format as a JSON Schema",
-      "quarter": "Q1",
-      "milestone": "W2",
-      "wave": 3,
-      "difficulty": "S",
-      "labels": [
-        "quest",
-        "good first issue"
-      ],
-      "objective": "Web consoles, chat bots and other languages will show previews too. A published schema lets them do it without reading our TypeScript.",
-      "work": [
-        "Add `schemas/change-preview.schema.json` describing the structured preview.",
-        "Add a test that validates generated previews against the schema with a small dependency-free checker or an AGPL-compatible validator."
-      ],
-      "acceptanceCriteria": [
-        "The schema covers every field of the preview.",
-        "Previews produced by `buildChangePreview` validate against it in tests."
-      ],
-      "scopePaths": [
-        "schemas/",
-        "tests/preview/schema.test.ts",
-        "package.json",
-        "package-lock.json"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/preview/schema.test.ts",
-      "expectedDeliverable": "A PR adding the preview JSON Schema and its test.",
-      "dependsOn": [
-        "IR-Q25"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/36"
-    },
-    {
-      "id": "IR-Q29",
-      "title": "Define the states a job step can be in",
-      "quarter": "Q1",
-      "milestone": "W3",
-      "wave": 4,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "Honest recovery starts with honest states. A step is pending, sending, committed, ambiguous, failed, compensated or waiting for a person, and only some moves between them are legal.",
+      "objective": "When a job dies, the operator still knows exactly where each step stood. Steps move only through honest states (pending, sending, committed, ambiguous, failed, compensated, waiting for a person), and every move is written atomically so a crash never leaves a half-written record.",
       "work": [
         "Add a step state type and a transition function that rejects illegal moves (for example ambiguous straight to committed without a reconcile record).",
-        "Document each state in a short comment."
-      ],
-      "acceptanceCriteria": [
-        "Every legal transition is accepted and every other one is rejected with a named error.",
-        "Tests enumerate the transition table."
-      ],
-      "scopePaths": [
-        "src/engine/state.ts",
-        "tests/engine/state.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/engine/state.test.ts",
-      "expectedDeliverable": "A PR adding the step state machine and tests.",
-      "dependsOn": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/37"
-    },
-    {
-      "id": "IR-Q30",
-      "title": "Save every step change to a crash-safe run log",
-      "quarter": "Q1",
-      "milestone": "W3",
-      "wave": 4,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "If the process dies, the log is the only truth left. Each change is written atomically so a crash never leaves a half-written record.",
-      "work": [
+        "Document each state in a short comment.",
         "Add an append-only JSON-lines run log with write-to-temp-then-rename and fsync.",
-        "Reading the log rebuilds the run state through the transition function from IR-Q29.",
+        "Reading the log rebuilds the run state through the transition function from this quest.",
         "Each record of a committed or failed step carries the provider evidence it was based on (a provider receipt id or the reconcile answer), or an explicit `evidence: null`."
       ],
       "acceptanceCriteria": [
+        "Every legal transition is accepted and every other one is rejected with a named error.",
+        "Tests enumerate the transition table.",
         "A record is either fully present or absent after a simulated crash mid-write.",
         "Replaying the log rebuilds the same state as the live run.",
         "Tests use a temporary directory and simulate a torn write."
       ],
       "scopePaths": [
+        "src/engine/state.ts",
+        "tests/engine/state.test.ts",
         "src/engine/run-log.ts",
         "tests/engine/run-log.test.ts"
       ],
-      "testCommand": "npm run typecheck && npm test -- tests/engine/run-log.test.ts",
-      "expectedDeliverable": "A PR adding the crash-safe run log and tests.",
-      "dependsOn": [
-        "IR-Q29"
+      "testCommand": "npm run typecheck && npm test -- tests/engine/state.test.ts tests/engine/run-log.test.ts",
+      "expectedDeliverable": "A PR adding the step state machine, the crash-safe run log and tests.",
+      "dependsOn": [],
+      "replaces": [
+        "IR-Q29",
+        "IR-Q30"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/38"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/69"
     },
     {
-      "id": "IR-Q31",
-      "title": "Run an approved plan step by step",
+      "id": "IR-Q60",
+      "title": "Approve a whole multi-step plan, and void the approval if anything changes",
       "quarter": "Q1",
-      "milestone": "W3",
-      "wave": 4,
+      "milestone": "W1",
+      "wave": 1,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "A person approves a whole job, not one call at a time, and that approval covers exactly the plan they saw: one fingerprint covers every step, and changing any argument, step order or precondition voids it.",
+      "work": [
+        "Add a `Plan` type: id and ordered steps, each with a contract, a proposed action and the steps it depends on.",
+        "Compute a canonical plan digest from every step's action digest using the existing canonical JSON.",
+        "Reject cycles and references to unknown steps.",
+        "Add `approvePlan` and `verifyPlanApproval` built on the existing per-action approval binding.",
+        "Return which steps lost their approval and why (changed arguments, target, preconditions, expiry or missing permission)."
+      ],
+      "acceptanceCriteria": [
+        "Reordering object keys does not change the digest; changing any argument does.",
+        "A plan with a dependency cycle or an unknown step is rejected.",
+        "Tests cover digest stability and both rejections.",
+        "A plan approved and then unchanged verifies.",
+        "Changing one argument in one step fails verification and names that step.",
+        "Tests cover argument, target and precondition changes and an expired approval."
+      ],
+      "scopePaths": [
+        "src/plan/",
+        "tests/plan/plan.test.ts",
+        "src/plan/approval.ts",
+        "tests/plan/approval.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/plan/plan.test.ts tests/plan/approval.test.ts",
+      "expectedDeliverable": "A PR adding the plan model with its fingerprint, plan-level binding approval and tests.",
+      "dependsOn": [],
+      "replaces": [
+        "IR-Q24",
+        "IR-Q27"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/70"
+    },
+    {
+      "id": "IR-Q61",
+      "title": "Make the practice world fail on command, reproducibly, from any written scenario",
+      "quarter": "Q1",
+      "milestone": "W2",
+      "wave": 2,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Any written failure scenario can be replayed against the practice world, the same way on every machine: calls fail before or after they apply, replies are lost or slow, and seeded delays reproduce the exact same race. A scenario file becomes a runnable test.",
+      "work": [
+        "Add a `FaultPlan` that targets a service, an operation and a call number, with modes `fail_before_apply` and `fail_after_apply`.",
+        "Wire it into the inventory, reservation, draft-order and notification services.",
+        "`fail_after_apply` must apply the change and then throw a timeout-like error.",
+        "Add seeded latency profiles to the fault plan using a small deterministic random generator (no wall-clock sleeps in tests).",
+        "Support a timeout threshold that turns a slow reply into `fail_before_apply` or `fail_after_apply` depending on when it fires.",
+        "Add `scenarioToFaultPlan(scenario)` mapping a scenario's failure point to a fault plan.",
+        "Add a test that runs each wave-1 scenario's failure against the fake services and checks the provider state matches the scenario's 'known state'."
+      ],
+      "acceptanceCriteria": [
+        "With `fail_before_apply` the provider state is unchanged.",
+        "With `fail_after_apply` the change is applied and the caller sees a timeout.",
+        "Tests cover both modes on at least two services.",
+        "The same seed reproduces the same outcomes across runs.",
+        "Tests prove both timeout-before-apply and timeout-after-apply without real sleeping.",
+        "Every scenario in `scenarios/` maps to a fault plan or is explicitly marked not executable.",
+        "For each executable scenario the resulting provider state matches the scenario's known state."
+      ],
+      "scopePaths": [
+        "src/fixtures/faults.ts",
+        "src/fixtures/",
+        "tests/fixtures/faults.test.ts",
+        "tests/fixtures/latency.test.ts",
+        "src/fixtures/scenario-bridge.ts",
+        "tests/fixtures/scenario-bridge.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/fixtures/faults.test.ts tests/fixtures/latency.test.ts tests/fixtures/scenario-bridge.test.ts",
+      "expectedDeliverable": "A PR adding switchable faults, seeded delay profiles, the scenario-to-fault-plan bridge and tests.",
+      "dependsOn": [
+        "IR-Q57",
+        "IR-Q58",
+        "IR-Q54",
+        "IR-Q55"
+      ],
+      "replaces": [
+        "IR-Q22",
+        "IR-Q03",
+        "IR-Q23"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/71"
+    },
+    {
+      "id": "IR-Q62",
+      "title": "Run the practice supplier world with one command and watch its state",
+      "quarter": "Q1",
+      "milestone": "W2",
+      "wave": 2,
       "difficulty": "M",
       "labels": [
         "quest"
       ],
-      "objective": "This is the heart of v0.1: execute a plan in dependency order, checking the approval right before every write, and log each move.",
+      "objective": "A developer starts the whole practice supplier world with `npm run world` and points any agent or tool at it over HTTP, then sees at any moment what stock, reservations, draft orders and sent emails exist. Trying Intent Relay no longer needs any real account.",
+      "work": [
+        "Add `src/world/server.ts`: a local HTTP server exposing the practice inventory, reservation, draft-order and mailbox services with JSON routes, bound to 127.0.0.1 by default.",
+        "Add `npm run world` (with `--port` and `--scenario <id>` to start with a fault plan) and `npm run world:state` that prints a readable snapshot.",
+        "Add a reset route so tests and demos start from a known state.",
+        "Document the routes in `docs/practice-world.md`."
+      ],
+      "acceptanceCriteria": [
+        "An integration test starts the server, reserves stock, creates and voids a draft order, sends a supplier email and checks the state snapshot after each call.",
+        "Starting with `--scenario` applies that scenario's fault plan, proven by a test that sees the planned failure.",
+        "The server refuses to bind to a non-loopback address unless `--host` is passed explicitly."
+      ],
+      "scopePaths": [
+        "src/world/",
+        "package.json",
+        "docs/practice-world.md",
+        "tests/world/"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/world/server.test.ts",
+      "expectedDeliverable": "A PR adding the practice world server, its commands, docs and an integration test.",
+      "dependsOn": [
+        "IR-Q57",
+        "IR-Q58"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/72"
+    },
+    {
+      "id": "IR-Q63",
+      "title": "Show people a readable preview of every record a plan will change, in a published format",
+      "quarter": "Q1",
+      "milestone": "W2",
+      "wave": 2,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Before approving, a person sees every record the plan will change, the permissions it uses and which steps can never be undone. The same preview is published as a JSON Schema so consoles, chat bots and other languages can show it too.",
+      "work": [
+        "Add `buildChangePreview(plan)` returning affected records, the union of required permissions, reversibility per step and the plan digest.",
+        "Mark irreversible steps clearly in the structure. A reference draft exists on branch `park/v0.1-w1t2-w3t1` (unreviewed); you may start from it, but the acceptance criteria below are what counts.",
+        "Add `schemas/change-preview.schema.json` describing the structured preview.",
+        "Add a test that validates generated previews against the schema with a small dependency-free checker or an AGPL-compatible validator."
+      ],
+      "acceptanceCriteria": [
+        "The preview lists every target record and permission in the plan.",
+        "A plan with an irreversible step sets an explicit flag and names that step.",
+        "Tests cover a reversible-only plan and a plan with an irreversible step.",
+        "The schema covers every field of the preview.",
+        "Previews produced by `buildChangePreview` validate against it in tests."
+      ],
+      "scopePaths": [
+        "src/preview/",
+        "tests/preview/preview.test.ts",
+        "schemas/",
+        "tests/preview/schema.test.ts",
+        "package.json",
+        "package-lock.json"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/preview/preview.test.ts tests/preview/schema.test.ts",
+      "expectedDeliverable": "A PR adding the change preview, its JSON Schema and tests.",
+      "dependsOn": [
+        "IR-Q60"
+      ],
+      "replaces": [
+        "IR-Q25",
+        "IR-Q28"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/73"
+    },
+    {
+      "id": "IR-Q64",
+      "title": "Print previews for terminals and pull requests, and show exactly what changed when an approval is voided",
+      "quarter": "Q1",
+      "milestone": "W2",
+      "wave": 2,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "People approve from a terminal or a pull-request comment, so the preview prints cleanly in both. When an approval is voided, they see exactly which field changed (for example quantity 10 -> 100) instead of 'approval invalid'.",
+      "work": [
+        "Add `renderPreviewMarkdown(preview)` and `renderPreviewText(preview)`.",
+        "Irreversible steps get a visible warning line saying they cannot be rolled back.",
+        "Escape untrusted strings so arguments cannot break the layout.",
+        "When plan verification fails, produce a field-level diff between the approved snapshot and the current action.",
+        "Render the diff in the Markdown and text previews."
+      ],
+      "acceptanceCriteria": [
+        "Output names every affected record and permission.",
+        "Irreversible steps show the warning; reversible ones do not.",
+        "Snapshot or string tests cover both renderers and an argument containing Markdown characters.",
+        "The diff names each changed key with old and new values.",
+        "Tests cover a changed quantity, a changed target record and a changed precondition."
+      ],
+      "scopePaths": [
+        "src/preview/render.ts",
+        "tests/preview/render.test.ts",
+        "src/preview/",
+        "src/plan/",
+        "tests/preview/diff.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/preview/render.test.ts tests/preview/diff.test.ts",
+      "expectedDeliverable": "A PR adding the terminal and Markdown renderers, the voided-approval diff and tests.",
+      "dependsOn": [
+        "IR-Q63",
+        "IR-Q60"
+      ],
+      "replaces": [
+        "IR-Q26",
+        "IR-Q04"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/74"
+    },
+    {
+      "id": "IR-Q65",
+      "title": "Approvals name who approved and expire",
+      "quarter": "Q1",
+      "milestone": "W2",
+      "wave": 2,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Every approval records who gave it, when, and until when it is valid, so an operator can answer 'who said yes to this?' and an old approval cannot be used days later on a world that has moved on.",
+      "work": [
+        "Extend the plan approval record with approver identity, issued-at and expires-at, all covered by the approval digest.",
+        "The approver is a principal from a configured approver registry (principal id and public key). Every approval is signed with that principal's registered key over the approval digest; this signature is the only proof of identity. A display name is shown but never used as identity.",
+        "Verification fails closed on an expired approval, an approval issued in the future beyond a small clock-skew allowance, or a missing approver.",
+        "Add a default lifetime (configurable) and show approver and expiry in the rendered preview footer."
+      ],
+      "acceptanceCriteria": [
+        "An approval verifies inside its lifetime and fails with a named `expired` reason after it.",
+        "An approval signed with the named principal's registered key verifies.",
+        "An approval naming a principal that is not in the registry, or not signed with that principal's key, is rejected.",
+        "Changing the principal bound in a signed approval invalidates it.",
+        "Changing the approver or the expiry in a stored approval breaks its digest.",
+        "Tests use an injected clock; no test sleeps."
+      ],
+      "scopePaths": [
+        "src/plan/",
+        "src/preview/",
+        "tests/plan/approval-identity.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/plan/approval-identity.test.ts",
+      "expectedDeliverable": "A PR adding approver identity and expiry to approvals, with tests.",
+      "dependsOn": [
+        "IR-Q60"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/75"
+    },
+    {
+      "id": "IR-Q66",
+      "title": "Approve or reject agent changes from the command line",
+      "quarter": "Q1",
+      "milestone": "W2",
+      "wave": 2,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Until a web console exists, a person approves from a terminal: the CLI shows the preview and writes an approval bound to that exact plan, with the approver's name and an expiry, or records a rejection.",
+      "work": [
+        "Add `intent-relay approve <preview-file>` that prints the preview and asks yes or no.",
+        "On yes, write an approval file bound to the plan digest; on no, write a rejection record."
+      ],
+      "acceptanceCriteria": [
+        "An approval written by the CLI verifies against the same plan and fails against an edited one.",
+        "Tests drive the CLI with scripted input.",
+        "The written approval carries the approver and expiry from IR-Q65."
+      ],
+      "scopePaths": [
+        "src/cli/approve.ts",
+        "package.json",
+        "tests/cli/approve.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/cli/approve.test.ts",
+      "expectedDeliverable": "A PR adding the approval CLI and tests.",
+      "dependsOn": [
+        "IR-Q64",
+        "IR-Q65"
+      ],
+      "replaces": [
+        "IR-Q42"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/76"
+    },
+    {
+      "id": "IR-Q67",
+      "title": "Share run records without leaking secrets",
+      "quarter": "Q1",
+      "milestone": "W2",
+      "wave": 2,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Teams can attach a run record to a ticket or an audit without leaking tokens, keys or passwords: the export redacts them while keeping approval digests checkable.",
+      "work": [
+        "Add `exportRun(runLog, options)` that redacts values under keys and patterns that look like secrets (tokens, keys, passwords, authorization headers).",
+        "Keep digests intact so approvals can still be checked."
+      ],
+      "acceptanceCriteria": [
+        "A run containing fake tokens in arguments and headers exports with every token replaced.",
+        "Approval digests in the export still match.",
+        "Tests include at least five secret patterns."
+      ],
+      "scopePaths": [
+        "src/export/",
+        "tests/export/redact.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/export/redact.test.ts",
+      "expectedDeliverable": "A PR adding the redacting exporter and tests.",
+      "dependsOn": [
+        "IR-Q59"
+      ],
+      "replaces": [
+        "IR-Q44"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/77"
+    },
+    {
+      "id": "IR-Q68",
+      "title": "Run an approved plan step by step, re-checking the facts right before each write",
+      "quarter": "Q1",
+      "milestone": "W3",
+      "wave": 3,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "An approved job actually runs: steps execute in dependency order, the approval is checked before every write, and the facts the plan relied on (stock is still 50) are re-read just before each write, stopping the job if they no longer hold.",
       "work": [
         "Add `DurableRunner.run(plan, approval, connectors)` that verifies the plan approval before each mutating step.",
         "Use each contract's idempotency key strategy and log every transition.",
-        "Stop at the first failure and leave the run in a resumable state."
-      ],
-      "acceptanceCriteria": [
-        "A clean run against the fake services commits every step once.",
-        "A step whose approval no longer verifies is not executed.",
-        "Tests use the fake services from wave 2."
-      ],
-      "scopePaths": [
-        "src/engine/runner.ts",
-        "tests/engine/runner.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/engine/runner.test.ts",
-      "expectedDeliverable": "A PR adding the durable runner and tests.",
-      "dependsOn": [
-        "IR-Q30",
-        "IR-Q27",
-        "IR-Q22"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/39"
-    },
-    {
-      "id": "IR-Q32",
-      "title": "Resume after a crash without repeating anything",
-      "quarter": "Q1",
-      "milestone": "W3",
-      "wave": 4,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "A crash in the middle of a job must not double-order stock. Resuming reads the log and continues from the first step that is not known to be done.",
-      "work": [
-        "Add `DurableRunner.resume(runId)` that rebuilds state from the log and continues.",
-        "Steps logged as committed are never re-sent; a step logged as sending or ambiguous is reconciled through IR-Q33 before anything else."
-      ],
-      "acceptanceCriteria": [
-        "Killing the runner after each step in turn and resuming always ends with each effect applied exactly once in the fake services.",
-        "Tests simulate the crash by stopping the runner between log writes."
-      ],
-      "scopePaths": [
-        "src/engine/",
-        "tests/engine/resume.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/engine/resume.test.ts",
-      "expectedDeliverable": "A PR adding crash resume and tests.",
-      "dependsOn": [
-        "IR-Q33",
-        "IR-Q34"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/40"
-    },
-    {
-      "id": "IR-Q33",
-      "title": "Check the provider when a reply is lost",
-      "quarter": "Q1",
-      "milestone": "W3",
-      "wave": 4,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "When a reply is lost we do not know whether the change happened. Instead of guessing, the runner asks the provider using the contract's reconcile strategy.",
-      "work": [
-        "On a timeout after send, mark the step `ambiguous` and call the contract's reconcile operation (by idempotency key or resource state).",
-        "Move to committed or failed only on the provider's answer; if reconcile is manual, move to waiting-for-a-person."
-      ],
-      "acceptanceCriteria": [
-        "Driven through `DurableRunner.run`, with `fail_after_apply` the step ends committed with no duplicate effect.",
-        "With `fail_before_apply` the step is retried safely once and committed.",
-        "A manual-reconcile contract ends waiting for a person, not committed."
-      ],
-      "scopePaths": [
-        "src/engine/reconcile.ts",
-        "src/engine/runner.ts",
-        "tests/engine/reconcile.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/engine/reconcile.test.ts",
-      "expectedDeliverable": "A PR adding reconciliation on lost replies and tests.",
-      "dependsOn": [
-        "IR-Q31"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/41"
-    },
-    {
-      "id": "IR-Q34",
-      "title": "Re-check preconditions right before each write",
-      "quarter": "Q1",
-      "milestone": "W3",
-      "wave": 4,
-      "difficulty": "S",
-      "labels": [
-        "quest"
-      ],
-      "objective": "Approval happened minutes ago; the world may have moved. The runner re-reads the facts the plan depends on and stops if they no longer hold.",
-      "work": [
+        "Stop at the first failure and leave the run in a resumable state.",
         "Before each commit, evaluate the step's preconditions against fresh provider reads, on the shared execution path used by both fresh and resumed runs.",
         "On mismatch, stop the run and require a new preview and approval."
       ],
       "acceptanceCriteria": [
+        "A clean run against the fake services commits every step once.",
+        "A step whose approval no longer verifies is not executed.",
+        "Tests use the fake services from wave 2.",
         "Changing stock in the fake inventory between approval and execution stops the run before any write.",
         "The stop reason names the precondition that failed."
       ],
       "scopePaths": [
+        "src/engine/runner.ts",
+        "tests/engine/runner.test.ts",
         "src/engine/",
         "tests/engine/preconditions.test.ts"
       ],
-      "testCommand": "npm run typecheck && npm test -- tests/engine/preconditions.test.ts",
-      "expectedDeliverable": "A PR adding pre-write precondition checks and tests.",
+      "testCommand": "npm run typecheck && npm test -- tests/engine/runner.test.ts tests/engine/preconditions.test.ts",
+      "expectedDeliverable": "A PR adding the runner with precondition re-checks and tests.",
       "dependsOn": [
-        "IR-Q33"
+        "IR-Q59",
+        "IR-Q60",
+        "IR-Q61"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/42"
+      "replaces": [
+        "IR-Q31",
+        "IR-Q34"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/78"
     },
     {
-      "id": "IR-Q05",
-      "title": "Verify a saved run log from the outside",
+      "id": "IR-Q69",
+      "title": "Recover from lost replies and crashes by asking the app instead of guessing",
       "quarter": "Q1",
       "milestone": "W3",
-      "wave": 4,
+      "wave": 3,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "When a reply is lost or the process dies mid-job, Intent Relay asks the app what really happened using the contract's reconcile strategy, then resumes from the first step not known to be done. In the practice world no stock is double-reserved; with any app, no change is claimed without evidence and an inconclusive check leaves the step unknown for a person.",
+      "work": [
+        "On a timeout after send, mark the step `ambiguous` and call the contract's reconcile operation (by idempotency key or resource state).",
+        "Move to committed or failed only on the provider's answer; if reconcile is manual, move to waiting-for-a-person.",
+        "Add `DurableRunner.resume(runId)` that rebuilds state from the log and continues.",
+        "Steps logged as committed are never re-sent; a step logged as sending or ambiguous is reconciled through this quest before anything else."
+      ],
+      "acceptanceCriteria": [
+        "Driven through `DurableRunner.run`, with `fail_after_apply` the step ends committed with no duplicate effect.",
+        "With `fail_before_apply` the step is retried safely once and committed.",
+        "A manual-reconcile contract ends waiting for a person, not committed.",
+        "Killing the runner after each step in turn and resuming always ends with each effect applied exactly once in the fake services.",
+        "Tests simulate the crash by stopping the runner between log writes."
+      ],
+      "scopePaths": [
+        "src/engine/reconcile.ts",
+        "src/engine/runner.ts",
+        "tests/engine/reconcile.test.ts",
+        "src/engine/",
+        "tests/engine/resume.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/engine/reconcile.test.ts tests/engine/resume.test.ts",
+      "expectedDeliverable": "A PR adding reconciliation, crash resume and tests.",
+      "dependsOn": [
+        "IR-Q68"
+      ],
+      "replaces": [
+        "IR-Q33",
+        "IR-Q32"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/79"
+    },
+    {
+      "id": "IR-Q70",
+      "title": "Let an auditor check a saved run log without trusting the process that wrote it",
+      "quarter": "Q1",
+      "milestone": "W3",
+      "wave": 3,
       "difficulty": "M",
       "labels": [
         "quest"
       ],
-      "objective": "Auditors and operators need to check a run without trusting the process that wrote it. The verifier replays a log and flags impossible histories.",
+      "objective": "An auditor or operator can replay a saved run log and get a verdict: impossible histories are rejected, and steps without provider evidence are reported as unverified, never as proven.",
       "work": [
         "Add `verifyRunLog(path)` that replays a log and checks every transition and that each idempotency key is committed at most once in the log.",
         "Report steps without provider evidence as `unverified`: a local log alone cannot prove the provider applied a change once.",
@@ -932,182 +764,284 @@
       "testCommand": "npm run typecheck && npm test -- tests/engine/verify.test.ts",
       "expectedDeliverable": "A PR adding the run-log verifier and tests.",
       "dependsOn": [
-        "IR-Q30",
-        "IR-Q33"
+        "IR-Q59",
+        "IR-Q69"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/7"
+      "replaces": [
+        "IR-Q05"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/80"
     },
     {
-      "id": "IR-Q35",
-      "title": "Undo earlier steps in reverse order when a later one fails",
+      "id": "IR-Q71",
+      "title": "Prove crash safety by killing the runner at every step",
       "quarter": "Q1",
       "milestone": "W3",
-      "wave": 5,
+      "wave": 3,
       "difficulty": "M",
       "labels": [
         "quest"
       ],
-      "objective": "If the draft order fails, the stock hold should be released. Bounded undo walks back through committed steps that can be compensated, newest first.",
+      "objective": "Users can see the crash-recovery promise hold: a test kills the real runner process at every step boundary of the demo workflow and proves each restart ends with exactly one effect per step in the practice world. This proves the runner's logic against the fixture; real providers still rely on reconciliation and may leave a step unknown.",
+      "work": [
+        "Add `tests/crash/kill-matrix.test.ts` that runs the supplier-order plan in a child process against the practice world, kills it (SIGKILL) at each step boundary and between send and log write, then resumes.",
+        "After each resume, assert the practice world holds exactly one reservation, one draft order and at most one supplier email per plan.",
+        "Add `npm run test:crash` and run it in CI on Linux."
+      ],
+      "acceptanceCriteria": [
+        "The matrix covers every step boundary plus the send-before-log window for each write.",
+        "Introducing a deliberate double write in the runner makes at least one case fail.",
+        "The suite finishes in under three minutes on the CI runner."
+      ],
+      "scopePaths": [
+        "tests/crash/",
+        "package.json",
+        ".github/workflows/ci.yml"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/crash/kill-matrix.test.ts",
+      "expectedDeliverable": "A PR adding the crash kill matrix, its command and CI step.",
+      "dependsOn": [
+        "IR-Q69",
+        "IR-Q61"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/81"
+    },
+    {
+      "id": "IR-Q72",
+      "title": "Run many jobs at once without two of them changing the same record",
+      "quarter": "Q1",
+      "milestone": "W3",
+      "wave": 3,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "A team can run several agent jobs at the same time and two jobs never change the same record from stale facts: the runner holds a per-resource lock, and the loser of a race re-checks its preconditions or stops for a new approval.",
+      "work": [
+        "Add resource keys to contract effects (for example `inventory:sku-123`) and a lock manager in the runner with lease expiry.",
+        "On lock conflict, wait up to a configured time, then re-check preconditions; if they fail, stop the job asking for a new approval.",
+        "Record lock waits and conflicts in the run log."
+      ],
+      "acceptanceCriteria": [
+        "Two concurrent jobs reserving the last unit of the same SKU end with exactly one reservation and one job stopped with a named reason.",
+        "Jobs touching different resources run in parallel in a test.",
+        "A crashed lock holder's lease expires and the other job proceeds."
+      ],
+      "scopePaths": [
+        "src/engine/",
+        "src/contracts/types.ts",
+        "tests/engine/concurrency.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/engine/concurrency.test.ts",
+      "expectedDeliverable": "A PR adding per-resource locking to the runner, with tests.",
+      "dependsOn": [
+        "IR-Q68"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/82"
+    },
+    {
+      "id": "IR-Q73",
+      "title": "Triage steps whose outcome is unknown from the command line",
+      "quarter": "Q1",
+      "milestone": "W3",
+      "wave": 3,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "An operator can list every step stuck as 'unknown', see the evidence gathered so far, and settle each one as applied or not applied with a note, instead of reading raw logs at night.",
+      "work": [
+        "Add `intent-relay triage` listing ambiguous steps across run logs with run id, step, provider, idempotency key, last reconcile attempt and its result.",
+        "Add `intent-relay triage resolve <run> <step> --applied|--not-applied --note <text> --by <name>` that appends a signed human resolution to the log.",
+        "The runner treats a human resolution like reconcile evidence when resuming."
+      ],
+      "acceptanceCriteria": [
+        "A run with an unanswered write shows up in the list with its evidence.",
+        "Resolving it as applied lets the run resume without repeating the write; resolving as not applied lets the write be retried with the same key.",
+        "A resolution without a note or a name is refused."
+      ],
+      "scopePaths": [
+        "src/cli/",
+        "src/engine/",
+        "package.json",
+        "tests/cli/triage.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/cli/triage.test.ts",
+      "expectedDeliverable": "A PR adding the triage command and tests.",
+      "dependsOn": [
+        "IR-Q69"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/83"
+    },
+    {
+      "id": "IR-Q74",
+      "title": "Rehearse a plan against the practice world before approving it",
+      "quarter": "Q1",
+      "milestone": "W3",
+      "wave": 3,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Before saying yes, a person can rehearse the exact plan against a copy of the practice world and see what would happen, including which steps would fail on today's facts, without touching any real system.",
+      "work": [
+        "Add `intent-relay rehearse <plan>` that runs the plan through the runner against a fresh practice world seeded from a state snapshot.",
+        "Print the rehearsal result next to the preview: steps that would succeed, fail a precondition, or need a person.",
+        "A rehearsal never produces an approval and is marked as a rehearsal in its log."
+      ],
+      "acceptanceCriteria": [
+        "Rehearsing the supplier-order plan with low stock reports the precondition failure on the reservation step.",
+        "A rehearsal log cannot be resumed or used as evidence for a real run (test).",
+        "The command refuses to run against anything but the practice world."
+      ],
+      "scopePaths": [
+        "src/cli/",
+        "src/engine/",
+        "package.json",
+        "tests/cli/rehearse.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/cli/rehearse.test.ts",
+      "expectedDeliverable": "A PR adding plan rehearsal and tests.",
+      "dependsOn": [
+        "IR-Q68",
+        "IR-Q62",
+        "IR-Q63"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/84"
+    },
+    {
+      "id": "IR-Q75",
+      "title": "Undo earlier steps in reverse when a later one fails, down to single order lines",
+      "quarter": "Q1",
+      "milestone": "W4",
+      "wave": 4,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "When a later step fails, earlier changes that can be compensated are undone newest first, and multi-line orders are undone line by line so stock ends exactly where it started.",
       "work": [
         "Add a compensation engine that, on run failure, compensates committed `reversible` and `compensatable` steps in reverse order.",
-        "Log each compensation; a failed compensation stops and goes to a person."
+        "Log each compensation; a failed compensation stops and goes to a person.",
+        "Add a compensation recipe for multi-line reservations that releases only committed lines in reverse order.",
+        "If a line is irreversible, stop compensating it and mark it as needing a person (IR-Q76 turns that into a human recovery task)."
       ],
       "acceptanceCriteria": [
         "A failure in step 3 releases steps 2 and 1 in that order and leaves step 3 untouched.",
         "Stock in the fake inventory returns to its starting level.",
-        "Tests cover success and a compensation that itself fails."
-      ],
-      "scopePaths": [
-        "src/compensation/",
-        "tests/compensation/reverse.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/compensation/reverse.test.ts",
-      "expectedDeliverable": "A PR adding bounded reverse compensation and tests.",
-      "dependsOn": [
-        "IR-Q31"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/43"
-    },
-    {
-      "id": "IR-Q36",
-      "title": "Hand anything that cannot be undone to a person",
-      "quarter": "Q1",
-      "milestone": "W3",
-      "wave": 5,
-      "difficulty": "S",
-      "labels": [
-        "quest"
-      ],
-      "objective": "Pretending an email was unsent is worse than the failure. Irreversible steps produce a clear human task instead of a fake rollback.",
-      "work": [
-        "When compensation reaches an irreversible committed step, create a `HumanRecoveryTask` with what happened, the record affected and suggested steps from the contract's recovery guidance.",
-        "Never set an irreversible step's state to compensated."
-      ],
-      "acceptanceCriteria": [
-        "The sent supplier email ends in waiting-for-a-person with a task naming recipient and message digest.",
-        "A test proves no code path marks an irreversible step compensated."
-      ],
-      "scopePaths": [
-        "src/compensation/human-task.ts",
-        "tests/compensation/human-task.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/compensation/human-task.test.ts",
-      "expectedDeliverable": "A PR adding human recovery tasks and tests.",
-      "dependsOn": [
-        "IR-Q35"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/44"
-    },
-    {
-      "id": "IR-Q06",
-      "title": "Undo a partly reserved multi-line order correctly",
-      "quarter": "Q1",
-      "milestone": "W3",
-      "wave": 5,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "Real orders have many lines. If line 3 fails, only lines 1 and 2 should be released, and stock must end exactly where it started.",
-      "work": [
-        "Add a compensation recipe for multi-line reservations that releases only committed lines in reverse order.",
-        "Emit a `HumanRecoveryTask` (from IR-Q36) if any line is irreversible."
-      ],
-      "acceptanceCriteria": [
+        "Tests cover success and a compensation that itself fails.",
         "A three-line order failing on line 3 releases lines 2 and 1 and leaves line 3 untouched.",
         "Final stock equals starting stock for reversible lines."
       ],
       "scopePaths": [
         "src/compensation/",
+        "tests/compensation/reverse.test.ts",
         "tests/compensation/multi-line.test.ts"
       ],
-      "testCommand": "npm run typecheck && npm test -- tests/compensation/multi-line.test.ts",
-      "expectedDeliverable": "A PR adding the multi-line compensation recipe and tests.",
+      "testCommand": "npm run typecheck && npm test -- tests/compensation/reverse.test.ts tests/compensation/multi-line.test.ts",
+      "expectedDeliverable": "A PR adding bounded reverse compensation, multi-line handling and tests.",
       "dependsOn": [
-        "IR-Q35",
-        "IR-Q36"
+        "IR-Q68"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/8"
+      "replaces": [
+        "IR-Q35",
+        "IR-Q06"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/85"
     },
     {
-      "id": "IR-Q37",
-      "title": "Write a plain incident report after a failed run",
+      "id": "IR-Q76",
+      "title": "Hand what cannot be undone to a person, with a plain incident report",
       "quarter": "Q1",
-      "milestone": "W3",
-      "wave": 5,
-      "difficulty": "S",
+      "milestone": "W4",
+      "wave": 4,
+      "difficulty": "M",
       "labels": [
         "quest"
       ],
-      "objective": "After a bad night, an operator needs one page: what happened, what is known, what is unknown and what they must do. This turns the run log into that page.",
+      "objective": "Nothing irreversible is ever reported as rolled back: an email already sent becomes a clear task for a person, and every failed run produces a one-page report of what happened, what is known, what is unknown and what to do.",
       "work": [
+        "When compensation reaches an irreversible committed step, create a `HumanRecoveryTask` with what happened, the record affected and suggested steps from the contract's recovery guidance.",
+        "Never set an irreversible step's state to compensated.",
         "Add `renderIncidentReport(runLog)` producing Markdown with sections: what happened, known, unknown, undone, needs a person.",
         "Use only facts from the log; never infer success."
       ],
       "acceptanceCriteria": [
+        "The sent supplier email ends in waiting-for-a-person with a task naming recipient and message digest.",
+        "A test proves no code path marks an irreversible step compensated.",
         "A run with an ambiguous step lists it under unknown until reconciled.",
         "A run with an irreversible step lists the human task.",
         "String tests cover both cases."
       ],
       "scopePaths": [
+        "src/compensation/human-task.ts",
+        "tests/compensation/human-task.test.ts",
         "src/compensation/report.ts",
-        "tests/compensation/report.test.ts"
+        "tests/compensation/report.test.ts",
+        "src/compensation/"
       ],
-      "testCommand": "npm run typecheck && npm test -- tests/compensation/report.test.ts",
-      "expectedDeliverable": "A PR adding the incident report and tests.",
+      "testCommand": "npm run typecheck && npm test -- tests/compensation/human-task.test.ts tests/compensation/report.test.ts",
+      "expectedDeliverable": "A PR adding human recovery tasks, the incident report and tests.",
       "dependsOn": [
-        "IR-Q36"
+        "IR-Q75"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/45"
+      "replaces": [
+        "IR-Q36",
+        "IR-Q37"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/86"
     },
     {
-      "id": "IR-Q38",
-      "title": "Ship a ten-minute demo: `npm run demo`",
+      "id": "IR-Q77",
+      "title": "Stop every running job at once and leave each one recoverable",
       "quarter": "Q1",
-      "milestone": "W3",
-      "wave": 5,
+      "milestone": "W4",
+      "wave": 4,
       "difficulty": "M",
       "labels": [
         "quest"
       ],
-      "objective": "People believe what they can run. The demo plays the supplier-order story: preview, approval, a lost reply, a crash, an honest undo and an incident report.",
+      "objective": "An operator who sees an agent misbehave runs one command and every job stops before its next write, each left in a state that can be resumed, undone or handed to a person; nothing is half-written.",
       "work": [
-        "Add `src/cli/demo.ts` and an `npm run demo` script that runs the workflow against the fake services with a chosen scenario (`--scenario <id>`).",
-        "Print the preview, the approval, each step and the final report."
+        "Add a stop switch (a file or store flag) that the runner checks before every write and during waits.",
+        "Add `intent-relay stop [--reason]` and `intent-relay resume-all`.",
+        "A stopped job records the reason and its exact position; in-flight writes finish or become ambiguous, never silently dropped."
       ],
       "acceptanceCriteria": [
-        "`npm run demo` completes with exit 0 for every executable scenario.",
-        "A test runs the demo entry for two scenarios and checks key lines of output."
+        "With three jobs running, `stop` halts all of them before their next write (test with the practice world).",
+        "Resuming after a stop completes each job with exactly one effect per step.",
+        "A write in flight when the stop arrives ends as committed or ambiguous in the log, never missing."
       ],
       "scopePaths": [
+        "src/engine/",
         "src/cli/",
         "package.json",
-        "tests/cli/demo.test.ts"
+        "tests/engine/stop.test.ts"
       ],
-      "testCommand": "npm run typecheck && npm test -- tests/cli/demo.test.ts",
-      "expectedDeliverable": "A PR adding the demo command and tests.",
+      "testCommand": "npm run typecheck && npm test -- tests/engine/stop.test.ts",
+      "expectedDeliverable": "A PR adding the emergency stop and tests.",
       "dependsOn": [
-        "IR-Q32",
-        "IR-Q33",
-        "IR-Q34",
-        "IR-Q36",
-        "IR-Q37",
-        "IR-Q26",
-        "IR-Q23"
+        "IR-Q68",
+        "IR-Q69"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/46"
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/87"
     },
     {
-      "id": "IR-Q39",
-      "title": "Run every scenario end to end as the v0.1 acceptance suite",
+      "id": "IR-Q78",
+      "title": "Run every written failure end to end as the v0.1 acceptance suite",
       "quarter": "Q1",
-      "milestone": "W3",
-      "wave": 5,
-      "difficulty": "M",
+      "milestone": "W4",
+      "wave": 4,
+      "difficulty": "L",
       "labels": [
         "quest"
       ],
-      "objective": "v0.1 is done when every written failure is handled honestly. This suite runs each scenario through the real engine and checks the outcome the scenario promises.",
+      "objective": "v0.1 is done when every written failure is handled honestly by the real engine, and this suite proves it on every pull request.",
       "work": [
         "Add `tests/acceptance/scenarios.test.ts` that loads every scenario, runs it through the runner, reconciliation and compensation, and asserts the scenario's safe outcome.",
         "Add `npm run acceptance`."
@@ -1123,337 +1057,528 @@
       "testCommand": "npm run typecheck && npm test -- tests/acceptance/scenarios.test.ts",
       "expectedDeliverable": "A PR adding the v0.1 acceptance suite.",
       "dependsOn": [
-        "IR-Q38",
-        "IR-Q23",
-        "IR-Q34"
+        "IR-Q61",
+        "IR-Q69",
+        "IR-Q75",
+        "IR-Q76"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/47"
+      "replaces": [
+        "IR-Q39"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/88"
     },
     {
-      "id": "IR-Q40",
-      "title": "Write the ten-minute getting-started guide",
+      "id": "IR-Q79",
+      "title": "Try the whole story in ten minutes: demo, getting-started guide and glossary",
       "quarter": "Q1",
-      "milestone": "W3",
-      "wave": 5,
-      "difficulty": "S",
+      "milestone": "W4",
+      "wave": 4,
+      "difficulty": "L",
       "labels": [
         "quest"
       ],
-      "objective": "A newcomer should go from clone to understanding in ten minutes. The guide walks through the demo and explains each thing they see in plain words.",
+      "objective": "A newcomer goes from clone to understanding in ten minutes: `npm run demo` plays the supplier-order story (preview, approval, lost reply, crash, honest undo, incident report), a guide explains each thing they see, and a glossary defines every term in plain words.",
       "work": [
+        "Add `src/cli/demo.ts` and an `npm run demo` script that runs the workflow against the fake services with a chosen scenario (`--scenario <id>`).",
+        "Print the preview, the approval, each step and the final report.",
         "Add `docs/getting-started.md`: install, run the demo, read the preview, break it with a scenario, read the incident report.",
-        "Link it from README."
+        "Link it from README.",
+        "Add `docs/GLOSSARY.md` with one entry per term listed in the criteria: at most two sentences of definition in plain words, plus one example from the supplier-order story (stock, reservation, draft order, supplier email).",
+        "Link the glossary from the How to Contribute section of README.md and from CONTRIBUTING.md.",
+        "Add `tests/docs/glossary.test.ts` that reads the glossary and fails if a required term is missing, a definition is longer than two sentences, or README.md or CONTRIBUTING.md does not link it."
       ],
       "acceptanceCriteria": [
+        "`npm run demo` completes with exit 0 for every executable scenario.",
+        "A test runs the demo entry for two scenarios and checks key lines of output.",
         "Every command in the guide runs on a clean clone.",
         "The guide uses no term it does not explain.",
-        "README links to it."
+        "README links to it.",
+        "`docs/GLOSSARY.md` defines: operation contract, effect, precondition, permission scope, reversibility class (reversible, compensatable, irreversible), binding approval, approval digest, ambiguous outcome, reconcile, compensate, human recovery task, connector and MCP.",
+        "Every entry has a definition of at most two sentences and one supplier-order example.",
+        "`tests/docs/glossary.test.ts` fails when a required term is removed and passes on the finished glossary.",
+        "README.md and CONTRIBUTING.md link to `docs/GLOSSARY.md`."
       ],
       "scopePaths": [
+        "src/cli/",
+        "package.json",
+        "tests/cli/demo.test.ts",
         "docs/getting-started.md",
-        "README.md"
+        "README.md",
+        "docs/GLOSSARY.md",
+        "tests/docs/glossary.test.ts",
+        "CONTRIBUTING.md"
       ],
-      "testCommand": "npm run typecheck && npm test",
-      "expectedDeliverable": "A PR adding the getting-started guide.",
+      "testCommand": "npm run typecheck && npm test -- tests/cli/demo.test.ts tests/docs/glossary.test.ts",
+      "expectedDeliverable": "A PR adding the demo command, the getting-started guide, the glossary and tests.",
       "dependsOn": [
-        "IR-Q38"
+        "IR-Q69",
+        "IR-Q76",
+        "IR-Q64",
+        "IR-Q61"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/48"
+      "replaces": [
+        "IR-Q38",
+        "IR-Q40",
+        "IR-Q50"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/89"
     },
     {
-      "id": "IR-Q09",
-      "title": "Intercept MCP tool calls and check them against contracts",
+      "id": "IR-Q80",
+      "title": "Guard your own TypeScript agent in a few lines",
       "quarter": "Q1",
       "milestone": "W4",
-      "wave": 6,
+      "wave": 4,
       "difficulty": "M",
       "labels": [
         "quest"
       ],
-      "objective": "This is where Intent Relay meets real agents. Every tool call an agent makes over MCP is matched to a declared contract before anything reaches the server.",
+      "objective": "A developer with an existing TypeScript agent wraps its tool calls with Intent Relay in about ten lines and gets previews, bound approvals, reconciliation and honest undo without adopting MCP.",
       "work": [
-        "Add an interceptor that maps incoming `tools/call` requests to registered contracts.",
-        "Unregistered mutating tools fail closed with `undeclared_operation`; registered mutating tools without a valid approval return a preview instead of running."
+        "Add a small public facade in `src/sdk/` (`createRelay({contracts, store, approver})`, `relay.plan(calls)`, `relay.run(plan, approval)`).",
+        "Add `examples/sdk-agent/` showing an agent loop that proposes calls, asks for approval in the terminal and runs the plan against the practice world.",
+        "Document the facade with TSDoc and a short section in the getting-started guide."
       ],
       "acceptanceCriteria": [
-        "An unregistered tool is refused and the downstream handler is not called.",
-        "A registered write without approval returns the structured preview from IR-Q25 and does not run.",
-        "A registered write with a valid bound approval runs exactly once."
+        "The example runs end to end in a test against the practice world.",
+        "The facade exposes no internal type that is not re-exported from the package root.",
+        "Running a plan with an approval for a different plan throws a named error."
       ],
       "scopePaths": [
-        "src/mcp/",
-        "tests/mcp/interceptor.test.ts"
+        "src/sdk/",
+        "src/index.ts",
+        "examples/sdk-agent/",
+        "docs/getting-started.md",
+        "tests/sdk/"
       ],
-      "testCommand": "npm run typecheck && npm test -- tests/mcp/interceptor.test.ts",
-      "expectedDeliverable": "A PR adding the MCP interceptor and tests.",
+      "testCommand": "npm run typecheck && npm test -- tests/sdk/facade.test.ts",
+      "expectedDeliverable": "A PR adding the SDK facade, an example agent, docs and tests.",
       "dependsOn": [
-        "IR-Q25",
-        "IR-Q27"
+        "IR-Q68",
+        "IR-Q75"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/11"
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/90"
     },
     {
-      "id": "IR-Q41",
-      "title": "Map MCP tool names to contracts with a config file",
+      "id": "IR-Q81",
+      "title": "Package v0.1 for npm with a stable, typed API",
       "quarter": "Q1",
       "milestone": "W4",
-      "wave": 6,
-      "difficulty": "S",
+      "wave": 4,
+      "difficulty": "M",
       "labels": [
         "quest"
       ],
-      "objective": "Teams must guard existing MCP servers without code. A small config file says which tool is which contract and which tools are read-only.",
+      "objective": "Users will be able to install Intent Relay with `npm install` and get a typed, documented API whose breaking changes are announced. This quest makes the package npm-ready and adds a release workflow; publishing itself stays a maintainer decision.",
       "work": [
+        "Set package name, `exports`, `types`, `files` and `engines`; build ESM output with declarations.",
+        "Add `CHANGELOG.md` and an API report (for example with `@microsoft/api-extractor` or a type snapshot test) that fails CI on unannounced public API changes.",
+        "Add a release workflow that runs on a version tag with `npm publish --dry-run` by default; a real publish needs a maintainer-provided secret and is not run here.",
+        "Check that every runtime dependency is AGPL-3.0 compatible."
+      ],
+      "acceptanceCriteria": [
+        "`npm pack` produces a tarball that a fresh project can import with types (test).",
+        "Removing an exported symbol fails the API check.",
+        "The release workflow's dry run passes on a tag in a fork; no token is committed."
+      ],
+      "scopePaths": [
+        "package.json",
+        "package-lock.json",
+        "tsconfig*.json",
+        "CHANGELOG.md",
+        ".github/workflows/release.yml",
+        "scripts/",
+        "tests/package/"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/package/pack.test.ts",
+      "expectedDeliverable": "A PR preparing the npm package, API check and release workflow.",
+      "dependsOn": [
+        "IR-Q80",
+        "IR-Q78"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/91"
+    },
+    {
+      "id": "IR-Q82",
+      "title": "Check every MCP tool call against a contract, set up with a config file",
+      "quarter": "Q1",
+      "milestone": "W5",
+      "wave": 5,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Every tool call an agent makes over MCP is matched to a declared contract before it reaches the server, and a team guards an existing MCP server without code: a config file says which tool is which contract and which tools only read.",
+      "work": [
+        "Add an interceptor that maps incoming `tools/call` requests to registered contracts.",
+        "Unregistered mutating tools fail closed with `undeclared_operation`; registered mutating tools without a valid approval return a preview instead of running.",
         "Add a `intent-relay.config.json` format: tool name to contract id, plus an explicit read-only allowlist.",
         "Validate it at startup and refuse unknown contract ids."
       ],
       "acceptanceCriteria": [
+        "An unregistered tool is refused and the downstream handler is not called.",
+        "A registered write without approval returns the structured preview from IR-Q63 and does not run.",
+        "A registered write with a valid bound approval runs exactly once.",
         "A valid config loads; an unknown contract id or duplicate tool name is rejected with a clear error.",
         "Read-only tools pass through without approval; all others require it."
       ],
       "scopePaths": [
+        "src/mcp/",
+        "tests/mcp/interceptor.test.ts",
         "src/mcp/config.ts",
         "tests/mcp/config.test.ts"
       ],
-      "testCommand": "npm run typecheck && npm test -- tests/mcp/config.test.ts",
-      "expectedDeliverable": "A PR adding the tool-to-contract config and tests.",
+      "testCommand": "npm run typecheck && npm test -- tests/mcp/interceptor.test.ts tests/mcp/config.test.ts",
+      "expectedDeliverable": "A PR adding the MCP interceptor, the tool-to-contract config and tests.",
       "dependsOn": [
-        "IR-Q09"
+        "IR-Q63",
+        "IR-Q60"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/49"
+      "replaces": [
+        "IR-Q09",
+        "IR-Q41"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/92"
     },
     {
-      "id": "IR-Q42",
-      "title": "Approve agent changes from the command line",
+      "id": "IR-Q83",
+      "title": "Put Intent Relay in front of an MCP server: reads pass, writes wait for approval",
       "quarter": "Q1",
-      "milestone": "W4",
-      "wave": 6,
-      "difficulty": "M",
+      "milestone": "W5",
+      "wave": 5,
+      "difficulty": "L",
       "labels": [
         "quest"
       ],
-      "objective": "Until the web console exists, a person approves from a terminal. The CLI shows the preview and writes an approval bound to that exact plan.",
-      "work": [
-        "Add `intent-relay approve <preview-file>` that prints the preview and asks yes or no.",
-        "On yes, write an approval file bound to the plan digest; on no, write a rejection record."
-      ],
-      "acceptanceCriteria": [
-        "An approval written by the CLI verifies against the same plan and fails against an edited one.",
-        "Tests drive the CLI with scripted input."
-      ],
-      "scopePaths": [
-        "src/cli/approve.ts",
-        "package.json",
-        "tests/cli/approve.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/cli/approve.test.ts",
-      "expectedDeliverable": "A PR adding the approval CLI and tests.",
-      "dependsOn": [
-        "IR-Q27",
-        "IR-Q26"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/50"
-    },
-    {
-      "id": "IR-Q43",
-      "title": "Run Intent Relay as an MCP proxy in front of a sample server",
-      "quarter": "Q1",
-      "milestone": "W4",
-      "wave": 6,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "The first real use: point an agent at Intent Relay instead of the MCP server, and every write waits for a bound approval.",
+      "objective": "A team points its agent at Intent Relay instead of the MCP server and every write waits for a bound approval while reads pass straight through. A guide gets them there in one sitting, and a benchmark shows how much time the guard adds.",
       "work": [
         "Add a stdio MCP proxy that forwards to a configured downstream MCP server through the interceptor.",
-        "Add a tiny sample MCP server under `examples/mcp-sample/` with one read tool and one write tool for tests."
+        "Add a tiny sample MCP server under `examples/mcp-sample/` with one read tool and one write tool for tests.",
+        "Add `docs/guard-an-mcp-server.md`: write contracts for two tools, write the config, start the proxy, approve a change.",
+        "Use the sample server from this quest as the worked example.",
+        "Add `scripts/bench-guard.mjs`: start the sample MCP server from this quest in-process, send N read calls and N pre-approved write calls directly and through the proxy, and print JSON with the median and 95th-percentile added milliseconds for each kind.",
+        "Add `tests/bench/bench-guard.test.ts` that runs the script with a small N and checks the JSON shape only (numbers present and not negative), never a speed threshold, so CI stays stable.",
+        "Add an 'Overhead' section to `docs/guard-an-mcp-server.md` explaining how to run the measurement and how to read it, saying that numbers depend on the machine."
       ],
       "acceptanceCriteria": [
         "Through the proxy the read tool works immediately.",
         "The write tool returns a preview until an approval file is present, then runs once.",
-        "An integration test starts the sample server and the proxy as child processes."
+        "An integration test starts the sample server and the proxy as child processes.",
+        "Every command in the guide runs against the sample server.",
+        "README links to the guide.",
+        "`node scripts/bench-guard.mjs --calls 50` prints JSON with `read.medianMs`, `read.p95Ms`, `write.medianMs` and `write.p95Ms` for the added time.",
+        "Direct and proxied calls are measured in the same run against the same sample server.",
+        "`tests/bench/bench-guard.test.ts` passes with a small call count and asserts the output shape only, with no speed threshold.",
+        "The guide explains how to run the measurement and states that results depend on the machine.",
+        "Benchmark write calls use real bound approvals created through the plan approval API; nothing bypasses the approval check.",
+        "Added time is reported per percentile as proxied minus direct for the same call type."
       ],
       "scopePaths": [
         "src/mcp/proxy.ts",
         "examples/mcp-sample/",
         "package.json",
         "package-lock.json",
-        "tests/mcp/proxy.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/mcp/proxy.test.ts",
-      "expectedDeliverable": "A PR adding the stdio MCP proxy, sample server and integration test.",
-      "dependsOn": [
-        "IR-Q41",
-        "IR-Q42"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/51"
-    },
-    {
-      "id": "IR-Q44",
-      "title": "Export run records with secrets removed",
-      "quarter": "Q1",
-      "milestone": "W4",
-      "wave": 6,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "Teams will share run records in tickets and audits. Exports must never leak tokens, keys or unrelated personal data.",
-      "work": [
-        "Add `exportRun(runLog, options)` that redacts values under keys and patterns that look like secrets (tokens, keys, passwords, authorization headers).",
-        "Keep digests intact so approvals can still be checked."
-      ],
-      "acceptanceCriteria": [
-        "A run containing fake tokens in arguments and headers exports with every token replaced.",
-        "Approval digests in the export still match.",
-        "Tests include at least five secret patterns."
-      ],
-      "scopePaths": [
-        "src/export/",
-        "tests/export/redact.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/export/redact.test.ts",
-      "expectedDeliverable": "A PR adding the redacting exporter and tests.",
-      "dependsOn": [
-        "IR-Q30"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/52"
-    },
-    {
-      "id": "IR-Q45",
-      "title": "Document how to guard your own MCP server",
-      "quarter": "Q1",
-      "milestone": "W4",
-      "wave": 6,
-      "difficulty": "S",
-      "labels": [
-        "quest"
-      ],
-      "objective": "The proxy only helps if people can set it up. A short guide gets a team from 'we use MCP' to 'writes need approval' in one sitting.",
-      "work": [
-        "Add `docs/guard-an-mcp-server.md`: write contracts for two tools, write the config, start the proxy, approve a change.",
-        "Use the sample server from IR-Q43 as the worked example."
-      ],
-      "acceptanceCriteria": [
-        "Every command in the guide runs against the sample server.",
-        "README links to the guide."
-      ],
-      "scopePaths": [
+        "tests/mcp/proxy.test.ts",
         "docs/guard-an-mcp-server.md",
-        "README.md"
+        "README.md",
+        "scripts/bench-guard.mjs",
+        "tests/bench/"
       ],
-      "testCommand": "npm run typecheck && npm test",
-      "expectedDeliverable": "A PR adding the MCP guard guide.",
+      "testCommand": "npm run typecheck && npm test -- tests/mcp/proxy.test.ts tests/bench/bench-guard.test.ts",
+      "expectedDeliverable": "A PR adding the stdio MCP proxy, a sample server, the setup guide, the overhead benchmark and tests.",
       "dependsOn": [
-        "IR-Q43"
+        "IR-Q82",
+        "IR-Q66"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/53"
+      "replaces": [
+        "IR-Q43",
+        "IR-Q45",
+        "IR-Q51"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/93"
     },
     {
-      "id": "IR-Q46",
-      "title": "Build the connector test kit",
+      "id": "IR-Q84",
+      "title": "Guard Claude Code, Codex and other MCP clients with tested configs",
       "quarter": "Q1",
-      "milestone": "W4",
-      "wave": 7,
+      "milestone": "W5",
+      "wave": 5,
       "difficulty": "M",
       "labels": [
         "quest"
       ],
-      "objective": "A connector is only safe if it tells the truth under failure. The kit runs any connector through the failure scenarios and checks every honesty rule.",
+      "objective": "A team using Claude Code, Codex, Cursor or another MCP client copies a tested config and their agent works through the guard on the first try.",
+      "work": [
+        "Add `docs/clients/` with one page per client (Claude Code, Codex CLI, Cursor, a generic stdio client) showing the exact config to route through the proxy.",
+        "Add a test that parses each documented config snippet and starts the proxy with it against the sample server.",
+        "Note each client's known limits (for example how it shows a pending-approval result)."
+      ],
+      "acceptanceCriteria": [
+        "Every documented snippet is extracted and exercised by the test; a broken snippet fails CI.",
+        "Each page states the client version it was checked with.",
+        "The README links the client pages."
+      ],
+      "scopePaths": [
+        "docs/clients/",
+        "README.md",
+        "tests/docs/clients.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/docs/clients.test.ts",
+      "expectedDeliverable": "A PR adding tested client configs and docs.",
+      "dependsOn": [
+        "IR-Q83"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/94"
+    },
+    {
+      "id": "IR-Q85",
+      "title": "Team rules: reads approved automatically, two people for irreversible changes",
+      "quarter": "Q1",
+      "milestone": "W5",
+      "wave": 5,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "A team writes its rules once (reads pass, small reversible writes need one approver, irreversible ones need two different people) and Intent Relay enforces them on every plan, telling the agent which rule applied.",
+      "work": [
+        "Add a policy file format (`intent-relay.policy.json`) with rules matched on effect, reversibility class, resource and amount.",
+        "Evaluate policy when a plan is created: auto-approve, require N distinct approvers, or deny, recording the rule id in the plan and log.",
+        "Two-person approval: both approvals must bind the same plan fingerprint and come from two different registered principals (IR-Q65); display names never count as identity.",
+        "Validate the policy file with field-level errors."
+      ],
+      "acceptanceCriteria": [
+        "A read-only plan runs without a human approval and the log names the rule that allowed it.",
+        "An irreversible plan with one approval does not run; with two from the same principal (even under different display names) it does not run; with two distinct registered principals it runs.",
+        "A deny rule stops the plan before any write with the rule id in the error."
+      ],
+      "scopePaths": [
+        "src/policy/",
+        "src/engine/",
+        "src/plan/",
+        "schemas/",
+        "tests/policy/"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/policy/policy.test.ts",
+      "expectedDeliverable": "A PR adding team policy rules and two-person approval, with tests.",
+      "dependsOn": [
+        "IR-Q65",
+        "IR-Q68"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/95"
+    },
+    {
+      "id": "IR-Q86",
+      "title": "Approve a plan from a GitHub pull-request comment",
+      "quarter": "Q1",
+      "milestone": "W5",
+      "wave": 5,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "A reviewer approves an agent's plan where they already work: the preview is posted on a pull request and a comment `/intent-relay approve <fingerprint>` from an allowed reviewer creates the bound approval.",
+      "work": [
+        "Add a GitHub Action (or a small script for one) that posts the Markdown preview on a PR and reacts to approve/reject comments.",
+        "Accept only comments from users listed in config, and only when the fingerprint matches the current plan.",
+        "Write the approval with the commenter as approver and the policy expiry."
+      ],
+      "acceptanceCriteria": [
+        "A test with recorded GitHub webhook payloads turns an allowed comment into a valid approval.",
+        "A comment from a non-allowed user, or with an old fingerprint, is refused with a reply explaining why.",
+        "No token is printed in logs (test)."
+      ],
+      "scopePaths": [
+        "src/integrations/github/",
+        "action/",
+        "docs/approve-from-github.md",
+        "tests/integrations/github.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/integrations/github.test.ts",
+      "expectedDeliverable": "A PR adding pull-request approvals, docs and tests.",
+      "dependsOn": [
+        "IR-Q64",
+        "IR-Q65"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/96"
+    },
+    {
+      "id": "IR-Q87",
+      "title": "Guard agents that call plain HTTP APIs, not just MCP",
+      "quarter": "Q1",
+      "milestone": "W5",
+      "wave": 5,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Agents that call REST APIs directly get the same protection as MCP agents: an HTTP proxy matches each request to a contract, passes reads, and holds writes until a bound approval exists.",
+      "work": [
+        "Add `src/http-proxy/` with route-to-contract matching from config (method, path pattern, body fields).",
+        "Reads are forwarded; writes return 409 with a preview reference until approved, then run through the runner once.",
+        "Forward only to configured upstream hosts; strip hop-by-hop headers; never log authorization values."
+      ],
+      "acceptanceCriteria": [
+        "An integration test runs the proxy in front of the practice world: a GET passes, a POST waits, and after approval runs exactly once.",
+        "A request to an unconfigured upstream host is refused.",
+        "Replaying the same approved write returns the recorded result instead of writing twice."
+      ],
+      "scopePaths": [
+        "src/http-proxy/",
+        "package.json",
+        "docs/guard-an-http-api.md",
+        "tests/http-proxy/"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/http-proxy/proxy.test.ts",
+      "expectedDeliverable": "A PR adding the HTTP proxy mode, docs and tests.",
+      "dependsOn": [
+        "IR-Q68",
+        "IR-Q63",
+        "IR-Q62"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/97"
+    },
+    {
+      "id": "IR-Q88",
+      "title": "Replay an exported run step by step for review",
+      "quarter": "Q1",
+      "milestone": "W5",
+      "wave": 5,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "A reviewer opens an exported run and walks through it step by step (what was proposed, who approved, what each app answered, what was reconciled or undone) without access to the original systems.",
+      "work": [
+        "Add `intent-relay replay <export>` printing a step-by-step timeline with approvals, provider evidence, reconcile results and compensations.",
+        "Add `--markdown` output suitable for attaching to a ticket.",
+        "Mark unverified steps clearly, using the verifier's verdicts."
+      ],
+      "acceptanceCriteria": [
+        "Replaying an export of a run with a crash and an undo shows each event in order with its evidence.",
+        "Secrets redacted at export stay redacted in the replay.",
+        "Unverified steps are labelled as such in both outputs."
+      ],
+      "scopePaths": [
+        "src/cli/",
+        "src/export/",
+        "package.json",
+        "tests/cli/replay.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/cli/replay.test.ts",
+      "expectedDeliverable": "A PR adding run replay and tests.",
+      "dependsOn": [
+        "IR-Q67",
+        "IR-Q70"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/98"
+    },
+    {
+      "id": "IR-Q89",
+      "title": "See every step of a job in your tracing tools",
+      "quarter": "Q1",
+      "milestone": "W5",
+      "wave": 5,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Ops teams see agent jobs in the tracing tools they already use: each run is a trace and each step, approval check, reconcile and compensation is a span with its outcome.",
+      "work": [
+        "Add optional OpenTelemetry instrumentation (`@opentelemetry/api`, no SDK bundled) in the runner.",
+        "Use stable attribute names (`intent_relay.run_id`, `.step`, `.outcome`, `.reversibility`) and never put argument values in spans by default.",
+        "Document how to send traces to a local collector."
+      ],
+      "acceptanceCriteria": [
+        "With an in-memory exporter, a run with a lost reply produces spans for the send, the reconcile and the resumed step, with outcomes.",
+        "With no OpenTelemetry provider registered, the runner works unchanged and adds no measurable overhead in the benchmark.",
+        "A test proves argument values are absent from spans unless explicitly enabled."
+      ],
+      "scopePaths": [
+        "src/engine/",
+        "src/telemetry/",
+        "package.json",
+        "package-lock.json",
+        "docs/tracing.md",
+        "tests/telemetry/"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/telemetry/tracing.test.ts",
+      "expectedDeliverable": "A PR adding OpenTelemetry tracing, docs and tests.",
+      "dependsOn": [
+        "IR-Q68"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/99"
+    },
+    {
+      "id": "IR-Q90",
+      "title": "A connector test kit that catches dishonest connectors and explains why",
+      "quarter": "Q1",
+      "milestone": "W6",
+      "wave": 6,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Anyone writing a connector runs one command that tries to trick it with lost replies, duplicates and failures and gets a readable pass-or-fail report. The kit proves itself by catching a deliberately dishonest connector.",
       "work": [
         "Add a conformance harness that takes a connector (contract plus implementation) and runs it against applicable scenarios with the fault plan.",
-        "Check: no duplicate effects, ambiguous outcomes reconciled, irreversible steps never reported as undone."
-      ],
-      "acceptanceCriteria": [
-        "The fake services pass the kit.",
-        "Each failed rule is reported with the scenario and the rule name.",
-        "Expose `npm run conformance -- <connector>`."
-      ],
-      "scopePaths": [
-        "src/conformance/",
-        "package.json",
-        "tests/conformance/kit.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/conformance/kit.test.ts",
-      "expectedDeliverable": "A PR adding the connector test kit and tests.",
-      "dependsOn": [
-        "IR-Q39"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/54"
-    },
-    {
-      "id": "IR-Q07",
-      "title": "Build a dishonest connector the kit must catch",
-      "quarter": "Q1",
-      "milestone": "W4",
-      "wave": 7,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "A test kit is only trustworthy if it catches liars. This connector claims success when nothing happened and hides changes it made.",
-      "work": [
+        "Check: no duplicate effects, ambiguous outcomes reconciled, irreversible steps never reported as undone.",
         "Add a deliberately dishonest test connector with switchable lies: false success, hidden mutation, fake rollback.",
-        "Add tests showing the kit fails it for each lie."
-      ],
-      "acceptanceCriteria": [
-        "The kit fails the dishonest connector for each lie with the right rule name.",
-        "The kit still passes the honest fake services."
-      ],
-      "scopePaths": [
-        "src/conformance/fixtures/",
-        "tests/conformance/dishonest.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/conformance/dishonest.test.ts",
-      "expectedDeliverable": "A PR adding the dishonest connector fixture and tests.",
-      "dependsOn": [
-        "IR-Q46"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/9"
-    },
-    {
-      "id": "IR-Q47",
-      "title": "Produce a readable conformance report",
-      "quarter": "Q1",
-      "milestone": "W4",
-      "wave": 7,
-      "difficulty": "S",
-      "labels": [
-        "quest"
-      ],
-      "objective": "Maintainers and users need to see at a glance whether a connector is safe. The report is a short table: rule, scenario, pass or fail, and why.",
-      "work": [
+        "Add tests showing the kit fails it for each lie.",
         "Add Markdown and JSON output to the kit.",
         "Include the connector name, contract versions and the commit it ran on."
       ],
       "acceptanceCriteria": [
+        "The fake services pass the kit.",
+        "Each failed rule is reported with the scenario and the rule name.",
+        "Expose `npm run conformance -- <connector>`.",
+        "The kit fails the dishonest connector for each lie with the right rule name.",
+        "The kit still passes the honest fake services.",
         "The report lists every rule checked with a result.",
         "JSON output validates against a small schema in `schemas/`."
       ],
       "scopePaths": [
+        "src/conformance/",
+        "package.json",
+        "tests/conformance/kit.test.ts",
+        "src/conformance/fixtures/",
+        "tests/conformance/dishonest.test.ts",
         "src/conformance/report.ts",
         "schemas/",
         "tests/conformance/report.test.ts"
       ],
-      "testCommand": "npm run typecheck && npm test -- tests/conformance/report.test.ts",
-      "expectedDeliverable": "A PR adding the conformance report and tests.",
+      "testCommand": "npm run typecheck && npm test -- tests/conformance/kit.test.ts tests/conformance/dishonest.test.ts tests/conformance/report.test.ts",
+      "expectedDeliverable": "A PR adding the connector test kit, the dishonest test connector, the conformance report and tests.",
       "dependsOn": [
-        "IR-Q46"
+        "IR-Q61",
+        "IR-Q78"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/55"
+      "replaces": [
+        "IR-Q46",
+        "IR-Q07",
+        "IR-Q47"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/100"
     },
     {
-      "id": "IR-Q48",
-      "title": "Add a generic HTTP connector driven by a contract",
+      "id": "IR-Q91",
+      "title": "Wrap any REST API as a connector by writing a contract",
       "quarter": "Q1",
-      "milestone": "W4",
-      "wave": 7,
+      "milestone": "W6",
+      "wave": 6,
       "difficulty": "M",
       "labels": [
         "quest"
       ],
-      "objective": "Most business APIs are plain HTTP. A generic connector lets a team wrap a REST endpoint by writing a contract and a few request templates, without new code.",
+      "objective": "Most business APIs are plain HTTP: a team wraps a REST endpoint by writing a contract and a few request templates, with no new code, and the result passes the test kit.",
       "work": [
         "Add an HTTP connector that maps contract phases (read, commit, reconcile, compensate) to configured requests.",
         "Test it against a local in-process HTTP server; no external network."
@@ -1469,51 +1594,257 @@
       "testCommand": "npm run typecheck && npm test -- tests/connectors/http.test.ts",
       "expectedDeliverable": "A PR adding the generic HTTP connector and tests.",
       "dependsOn": [
-        "IR-Q46"
+        "IR-Q90"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/56"
+      "replaces": [
+        "IR-Q48"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/101"
     },
     {
-      "id": "IR-Q49",
-      "title": "Write the guide and template for new connectors",
+      "id": "IR-Q92",
+      "title": "Write a new connector from a template, checked on every pull request",
       "quarter": "Q1",
-      "milestone": "W4",
-      "wave": 7,
-      "difficulty": "S",
+      "milestone": "W6",
+      "wave": 6,
+      "difficulty": "M",
       "labels": [
         "quest"
       ],
-      "objective": "The Open Recovery Commons grows through outside contributors. A template and guide make 'add a connector' a one-afternoon job.",
+      "objective": "Adding a connector is a one-afternoon job: a template and guide get a contributor started, and CI runs the test kit on every bundled connector in every pull request so a change that makes one dishonest is caught before merge.",
       "work": [
         "Add `docs/write-a-connector.md` and a copyable template under `examples/connector-template/`.",
-        "Walk through writing the contract, running the kit and reading the report."
+        "Walk through writing the contract, running the kit and reading the report.",
+        "Add `scripts/check-connectors.mjs`: run the connector test kit (IR-Q90) against every connector under `src/connectors/`, print the readable report from IR-Q90 and exit non-zero if any connector fails.",
+        "Add a step to `.github/workflows/ci.yml` that runs the script after the unit tests, on ubuntu-latest.",
+        "Add `tests/connectors/check-connectors.test.ts` proving the script fails on the dishonest connector from IR-Q90 and passes on the honest ones.",
+        "The script takes `--dir <folder>` (default `src/connectors/`); the dishonest connector stays in `src/conformance/fixtures/`, outside the bundled set, and the test points the script at it explicitly."
       ],
       "acceptanceCriteria": [
         "Copying the template and running the kit passes on a clean clone.",
-        "The guide explains each honesty rule in plain words."
+        "The guide explains each honesty rule in plain words.",
+        "`node scripts/check-connectors.mjs` exits 0 when every bundled connector passes and non-zero when any fails, naming the connector and the failed check.",
+        "CI runs the script on every pull request.",
+        "The test proves the script fails on the dishonest connector from IR-Q90.",
+        "No network access is needed: connectors run against the local practice world."
       ],
       "scopePaths": [
         "docs/write-a-connector.md",
         "examples/connector-template/",
-        "tests/conformance/template.test.ts"
+        "tests/conformance/template.test.ts",
+        "scripts/check-connectors.mjs",
+        ".github/workflows/ci.yml",
+        "tests/connectors/check-connectors.test.ts"
       ],
-      "testCommand": "npm run typecheck && npm test -- tests/conformance/template.test.ts",
-      "expectedDeliverable": "A PR adding the connector guide and template.",
+      "testCommand": "npm run typecheck && npm test -- tests/conformance/template.test.ts tests/connectors/check-connectors.test.ts",
+      "expectedDeliverable": "A PR adding the connector template, guide, the CI check and tests.",
       "dependsOn": [
-        "IR-Q47"
+        "IR-Q90",
+        "IR-Q91"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/57"
+      "replaces": [
+        "IR-Q49",
+        "IR-Q52"
+      ],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/102"
+    },
+    {
+      "id": "IR-Q93",
+      "title": "A GitHub Issues connector that passes the test kit",
+      "quarter": "Q1",
+      "milestone": "W6",
+      "wave": 6,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Agents that triage or file issues can do it through Intent Relay: creating, labelling and closing GitHub issues is previewed, approved, reconciled by idempotency marker when a reply is lost, and undone where GitHub allows.",
+      "work": [
+        "Add `src/connectors/github-issues/` with create, label, comment and close operations.",
+        "Reconcile a lost create by searching for an idempotency marker in the issue body; compensate by closing with a note (marked compensatable, not reversible).",
+        "Contracts declare effect, preconditions, permission scope, reversibility, reconcile and compensation for every operation.",
+        "CI runs the kit against recorded fixtures (no network); a maintainer-only live run against a test account is documented but not required in CI."
+      ],
+      "acceptanceCriteria": [
+        "The connector passes the kit on recorded fixtures.",
+        "A lost reply on create is reconciled to the existing issue instead of creating a second one.",
+        "Comments are marked irreversible and never reported as undone."
+      ],
+      "scopePaths": [
+        "src/connectors/github-issues/",
+        "tests/connectors/github-issues/",
+        "docs/connectors/github-issues.md"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/connectors/github-issues/",
+      "expectedDeliverable": "A PR adding the GitHub Issues connector, fixtures, docs and tests.",
+      "dependsOn": [
+        "IR-Q90"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/103"
+    },
+    {
+      "id": "IR-Q94",
+      "title": "A Slack notification connector that never pretends a message was unsent",
+      "quarter": "Q1",
+      "milestone": "W6",
+      "wave": 6,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Teams let agents post to Slack through the guard: every message is previewed and approved, a lost reply is checked before any retry, and a sent message is never reported as undone; at most it gets a visible correction.",
+      "work": [
+        "Add `src/connectors/slack/` for posting to a channel via a webhook or the chat API, building on the notification contract from IR-Q01.",
+        "Reconcile by client message id where the API allows; otherwise mark the outcome ambiguous and hand it to a person.",
+        "Contracts declare effect, preconditions, permission scope, reversibility, reconcile and compensation for every operation.",
+        "CI runs the kit against recorded fixtures (no network); a maintainer-only live run against a test account is documented but not required in CI."
+      ],
+      "acceptanceCriteria": [
+        "The connector passes the kit on recorded fixtures.",
+        "A failure after sending produces a human recovery task, never a rollback claim.",
+        "Tokens and webhook URLs never appear in logs or exports (test)."
+      ],
+      "scopePaths": [
+        "src/connectors/slack/",
+        "tests/connectors/slack/",
+        "docs/connectors/slack.md"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/connectors/slack/",
+      "expectedDeliverable": "A PR adding the Slack connector, fixtures, docs and tests.",
+      "dependsOn": [
+        "IR-Q90"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/104"
+    },
+    {
+      "id": "IR-Q95",
+      "title": "A payments connector for Stripe test mode with honest refunds",
+      "quarter": "Q1",
+      "milestone": "W6",
+      "wave": 6,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Agents can create charges and refunds in Stripe test mode through the guard: each payment uses an idempotency key, a lost reply is reconciled by that key, and a refund is recorded as compensation, never as if the charge never happened.",
+      "work": [
+        "Add `src/connectors/stripe/` for payment intents and refunds in test mode only; refuse live keys at startup.",
+        "Pass idempotency keys derived from the plan fingerprint and step; reconcile lost replies by key.",
+        "Contracts declare effect, preconditions, permission scope, reversibility, reconcile and compensation for every operation.",
+        "CI runs the kit against recorded fixtures (no network); a maintainer-only live run against a test account is documented but not required in CI."
+      ],
+      "acceptanceCriteria": [
+        "The connector passes the kit on recorded fixtures.",
+        "Starting with a live-mode key fails with a named error (test).",
+        "A refund after a failed later step is logged as compensation and the charge stays in the history."
+      ],
+      "scopePaths": [
+        "src/connectors/stripe/",
+        "tests/connectors/stripe/",
+        "docs/connectors/stripe.md"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/connectors/stripe/",
+      "expectedDeliverable": "A PR adding the Stripe test-mode connector, fixtures, docs and tests.",
+      "dependsOn": [
+        "IR-Q90"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/105"
+    },
+    {
+      "id": "IR-Q96",
+      "title": "A Postgres connector for staging databases",
+      "quarter": "Q1",
+      "milestone": "W6",
+      "wave": 6,
+      "difficulty": "L",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Agents can change rows in a staging Postgres database through the guard: each write runs in a transaction with preconditions checked inside it, a lost commit reply is reconciled from an undo table written in the same transaction, and compensation undoes an insert or update only if nobody changed the row since; deletes and conflicts go to a person.",
+      "work": [
+        "Add `src/connectors/postgres/` with insert, update and delete operations declared per table in config.",
+        "Check preconditions with `SELECT ... FOR UPDATE` in the same transaction. In that same transaction record, in a dedicated undo table, everything reconciliation and compensation need: for every write the idempotency key, operation type, table, primary key and outcome; for an insert its post-write row version; for an update the previous values of every changed column and the post-write row version; for a delete the previous values of the whole row.",
+        "Reconciliation after a lost commit reply or a restart reads only this table, so compensation never depends on in-memory state.",
+        "Compensation per operation, each inside one transaction with an atomic guard: an insert is undone by deleting the row only if it still matches the post-write version; an update is undone by restoring the previous values only if the row still matches the post-write version. Otherwise a conflict is recorded and a human recovery task is created.",
+        "Deletes are never undone automatically: their contract marks automatic undo as unavailable, and compensation creates a human recovery task carrying the deleted row's previous values.",
+        "CI runs the kit against a Postgres service container; no external network.",
+        "Contracts declare effect, preconditions, permission scope, reversibility, reconcile and compensation for every operation."
+      ],
+      "acceptanceCriteria": [
+        "The connector passes the kit against the CI Postgres container.",
+        "A commit whose reply is lost is reconciled from the undo table without a second write.",
+        "Compensation undoes an untouched insert and an untouched update (tests).",
+        "An update whose commit reply is lost is reconciled from the undo table after a restart, and compensation then restores the recorded previous values under the version guard (test).",
+        "When another transaction edited the row after the write, compensation leaves that edit in place, records a conflict and creates a human recovery task (test).",
+        "A delete, whether or not another writer has since reused its key, produces a human recovery task with the previous row values and never writes the row back automatically (tests for both cases)."
+      ],
+      "scopePaths": [
+        "src/connectors/postgres/",
+        "tests/connectors/postgres/",
+        "docs/connectors/postgres.md",
+        ".github/workflows/ci.yml",
+        "package.json",
+        "package-lock.json"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/connectors/postgres/",
+      "expectedDeliverable": "A PR adding the Postgres connector, CI service, docs and tests.",
+      "dependsOn": [
+        "IR-Q90"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/106"
+    },
+    {
+      "id": "IR-Q97",
+      "title": "Publish each connector's test results in a readable catalogue",
+      "quarter": "Q1",
+      "milestone": "W6",
+      "wave": 6,
+      "difficulty": "M",
+      "labels": [
+        "quest"
+      ],
+      "objective": "Users choosing a connector see, in one page, which connectors exist, which honesty rules each passes, against which version, and what each cannot undo. This starts the Open Recovery Commons catalogue.",
+      "work": [
+        "Generate `docs/connectors/README.md` from the kit's reports: connector, version, rules passed or failed, irreversible operations, last run date.",
+        "Add `npm run catalogue` and a CI check that fails when the committed catalogue is out of date.",
+        "Link the catalogue from the README."
+      ],
+      "acceptanceCriteria": [
+        "The catalogue lists every bundled connector with its kit result.",
+        "Changing a connector so a rule fails changes its catalogue row, and CI fails until the catalogue is regenerated.",
+        "Each row names the operations that cannot be undone."
+      ],
+      "scopePaths": [
+        "scripts/",
+        "docs/connectors/README.md",
+        "package.json",
+        ".github/workflows/ci.yml",
+        "README.md",
+        "tests/conformance/catalogue.test.ts"
+      ],
+      "testCommand": "npm run typecheck && npm test -- tests/conformance/catalogue.test.ts",
+      "expectedDeliverable": "A PR adding the generated connector catalogue and its check.",
+      "dependsOn": [
+        "IR-Q90",
+        "IR-Q92"
+      ],
+      "replaces": [],
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/107"
     },
     {
       "id": "IR-Q08",
-      "title": "Prototype the self-hosted human approval inbox HTTP API",
+      "title": "A self-hosted approval inbox API for the web console",
       "quarter": "Q3",
       "milestone": "W5",
       "difficulty": "L",
       "labels": [
         "quest"
       ],
-      "objective": "Build a minimal Node.js HTTP API (GET /runs, GET /runs/:id/preview, POST /runs/:id/approve, POST /runs/:id/reject) enforcing approval digest binding and tenant header isolation as the backend foundation for the self-hosted web approval console.",
+      "objective": "A team approves agent changes from a browser instead of a terminal: a self-hosted HTTP API lists waiting runs, serves each preview, and records approvals or rejections bound to the exact plan, with strict separation between teams. It is the backend of the Q3 web console.",
       "acceptanceCriteria": [
         "POST /runs/:id/approve rejects requests whose approval digest does not match the current preview snapshot (HTTP 409).",
         "Cross-tenant reads and approvals are rejected at the HTTP boundary (HTTP 403/404) without leaking run metadata.",
@@ -1526,24 +1857,24 @@
       "testCommand": "npm run typecheck && npm test -- tests/server.test.ts",
       "expectedDeliverable": "A PR adding the self-hosted approval inbox HTTP server module and integration tests.",
       "dependsOn": [
-        "IR-Q25",
-        "IR-Q27",
-        "IR-Q31"
+        "IR-Q60",
+        "IR-Q63",
+        "IR-Q68"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/10",
       "prerequisiteMilestone": "W3-T2"
     },
     {
       "id": "IR-Q10",
-      "title": "Build a static HTML/TS approval preview and incident card renderer for the Web UI",
+      "title": "Approval and incident cards for the web console",
       "quarter": "Q3",
       "milestone": "W5",
-      "difficulty": "S",
+      "difficulty": "M",
       "labels": [
         "quest",
         "good first issue"
       ],
-      "objective": "Create a zero-dependency, XSS-safe HTML renderer module that turns a structured Intent Relay change preview (and any invalidated-approval diff or uncompensatable incident record) into an inspectable approval card for the self-hosted web console.",
+      "objective": "In the web console, an approver sees each change as a clear card (what changes, which permissions, whether it can be undone, what changed since approval) and each failed run as an incident card, and nothing an agent wrote can break or script the page.",
       "acceptanceCriteria": [
         "Rendered HTML displays operation ID, target record, permission scopes, reversibility badge (reversible, compensatable, irreversible), approval digest, and preconditions.",
         "Untrusted strings in arguments, targets, or error messages are strictly HTML-escaped (verified by XSS regression tests).",
@@ -1556,162 +1887,107 @@
       "testCommand": "npm run typecheck && npm test -- tests/ui.test.ts",
       "expectedDeliverable": "A focused PR adding the XSS-safe approval card renderer and unit tests.",
       "dependsOn": [
-        "IR-Q25",
-        "IR-Q04",
-        "IR-Q36"
+        "IR-Q63",
+        "IR-Q64",
+        "IR-Q76"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/12",
       "prerequisiteMilestone": "W2-T2"
-    },
-    {
-      "id": "IR-Q50",
-      "title": "Write a plain-words glossary for newcomers",
-      "quarter": "Q1",
-      "milestone": "W1",
-      "wave": 1,
-      "difficulty": "S",
-      "labels": [
-        "quest",
-        "good first issue"
-      ],
-      "objective": "A newcomer can look up any word the project uses and understand it in one read. Today words such as binding approval, ambiguous outcome or compensate appear in code and docs with no single place that explains them, which slows every first contribution.",
-      "work": [
-        "Add `docs/GLOSSARY.md` with one entry per term listed in the criteria: at most two sentences of definition in plain words, plus one example from the supplier-order story (stock, reservation, draft order, supplier email).",
-        "Link the glossary from the How to Contribute section of README.md and from CONTRIBUTING.md.",
-        "Add `tests/docs/glossary.test.ts` that reads the glossary and fails if a required term is missing, a definition is longer than two sentences, or README.md or CONTRIBUTING.md does not link it."
-      ],
-      "acceptanceCriteria": [
-        "`docs/GLOSSARY.md` defines: operation contract, effect, precondition, permission scope, reversibility class (reversible, compensatable, irreversible), binding approval, approval digest, ambiguous outcome, reconcile, compensate, human recovery task, connector and MCP.",
-        "Every entry has a definition of at most two sentences and one supplier-order example.",
-        "`tests/docs/glossary.test.ts` fails when a required term is removed and passes on the finished glossary.",
-        "README.md and CONTRIBUTING.md link to `docs/GLOSSARY.md`."
-      ],
-      "scopePaths": [
-        "docs/GLOSSARY.md",
-        "tests/docs/glossary.test.ts",
-        "README.md",
-        "CONTRIBUTING.md"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/docs/glossary.test.ts",
-      "expectedDeliverable": "A PR adding the glossary, its test and the two links.",
-      "dependsOn": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/60"
-    },
-    {
-      "id": "IR-Q51",
-      "title": "Measure how much time the MCP guard adds to each tool call",
-      "quarter": "Q1",
-      "milestone": "W4",
-      "wave": 6,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "Teams will only put a guard in front of their agents if it does not make them slow. This quest measures how much time the guard adds to read calls and to approved write calls, so the project can publish an honest number and notice when it gets worse.",
-      "work": [
-        "Add `scripts/bench-guard.mjs`: start the sample MCP server from IR-Q43 in-process, send N read calls and N pre-approved write calls directly and through the proxy, and print JSON with the median and 95th-percentile added milliseconds for each kind.",
-        "Add `tests/bench/bench-guard.test.ts` that runs the script with a small N and checks the JSON shape only (finite numbers, with their sign kept: a small sample can make the proxied call look faster), never a speed threshold, so CI stays stable.",
-        "Add an 'Overhead' section to `docs/guard-an-mcp-server.md` explaining how to run the measurement and how to read it, saying that numbers depend on the machine."
-      ],
-      "acceptanceCriteria": [
-        "`node scripts/bench-guard.mjs --calls 50` prints JSON with `read.medianMs`, `read.p95Ms`, `write.medianMs` and `write.p95Ms` for the added time.",
-        "Direct and proxied calls are measured in the same run against the same sample server.",
-        "`tests/bench/bench-guard.test.ts` passes with a small call count and asserts the output shape only, with no speed threshold.",
-        "The guide explains how to run the measurement and states that results depend on the machine."
-      ],
-      "scopePaths": [
-        "scripts/bench-guard.mjs",
-        "tests/bench/",
-        "docs/guard-an-mcp-server.md"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/bench/bench-guard.test.ts",
-      "expectedDeliverable": "A PR adding the overhead measurement, its test and the guide section.",
-      "dependsOn": [
-        "IR-Q43",
-        "IR-Q45"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/61"
-    },
-    {
-      "id": "IR-Q52",
-      "title": "Run the connector test kit on every pull request",
-      "quarter": "Q1",
-      "milestone": "W4",
-      "wave": 7,
-      "difficulty": "M",
-      "labels": [
-        "quest"
-      ],
-      "objective": "A connector that passes the test kit today can break tomorrow. Running the kit against every bundled connector on each pull request catches a change that makes a connector lie before it merges.",
-      "work": [
-        "Add `scripts/check-connectors.mjs`: run the connector test kit (IR-Q46) against every connector under `src/connectors/`, print the readable report from IR-Q47 and exit non-zero if any connector fails.",
-        "Add a step to `.github/workflows/ci.yml` that runs the script after the unit tests, on ubuntu-latest.",
-        "Add `tests/connectors/check-connectors.test.ts` proving the script fails on the dishonest connector from IR-Q07 and passes on the honest ones."
-      ],
-      "acceptanceCriteria": [
-        "`node scripts/check-connectors.mjs` exits 0 when every bundled connector passes and non-zero when any fails, naming the connector and the failed check.",
-        "CI runs the script on every pull request.",
-        "The test proves the script fails on the dishonest connector from IR-Q07.",
-        "No network access is needed: connectors run against the local practice world."
-      ],
-      "scopePaths": [
-        "scripts/check-connectors.mjs",
-        ".github/workflows/ci.yml",
-        "tests/connectors/check-connectors.test.ts"
-      ],
-      "testCommand": "npm run typecheck && npm test -- tests/connectors/check-connectors.test.ts",
-      "expectedDeliverable": "A PR adding the connector check script, its CI step and its test.",
-      "dependsOn": [
-        "IR-Q46",
-        "IR-Q47",
-        "IR-Q07",
-        "IR-Q48"
-      ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/62"
     }
   ],
   "waves": [
     {
       "number": 1,
       "key": "wave-1",
-      "name": "Write down how multi-app jobs fail",
-      "doneWhen": "Every common way a multi-step agent job breaks halfway is written down as checked test data that the rest of the project tests against."
+      "name": "Write down failures, plans and approvals",
+      "dates": "Dec 8–21",
+      "doneWhen": "Every common multi-app failure is checked test data, a practice stock system runs locally, a job's steps are logged crash-safely and a whole plan can be approved and voided."
     },
     {
       "number": 2,
       "key": "wave-2",
-      "name": "A practice world you can break on purpose",
-      "doneWhen": "A fake supplier system (stock, reservations, draft orders, supplier emails) runs locally and fails on command, so every later feature can be tested without touching real accounts."
+      "name": "A practice world and previews people can read",
+      "dates": "Dec 22–Jan 4",
+      "doneWhen": "The practice supplier world fails on command, and a person approves a readable preview from a terminal; approvals name the approver and expire."
     },
     {
       "number": 3,
       "key": "wave-3",
-      "name": "Show the change before it happens",
-      "doneWhen": "Before an agent changes anything, a person sees a readable preview of every record it will touch, and any later edit to that plan voids the approval."
+      "name": "Jobs that survive crashes and lost replies",
+      "dates": "Jan 5–18",
+      "doneWhen": "An approved plan runs step by step and survives being killed at any point: in the practice world every step ends with exactly one effect, and with real apps a lost reply is reconciled with the app or left as unknown for a person, never retried blind."
     },
     {
       "number": 4,
       "key": "wave-4",
-      "name": "Jobs that survive crashes and lost replies",
-      "doneWhen": "A multi-step job can crash or lose a reply at any point and resumes by checking the provider, never repeating a change or claiming one it cannot prove."
+      "name": "Honest undo and the v0.1 release",
+      "dates": "Jan 19–Feb 1",
+      "doneWhen": "Failed jobs are undone in reverse, what cannot be undone goes to a person, everything stops on one command, and v0.1 is an npm-ready package with a ten-minute demo; publishing it is a maintainer release step."
     },
     {
       "number": 5,
       "key": "wave-5",
-      "name": "Honest undo and the first release",
-      "doneWhen": "When a later step fails, earlier steps are undone in reverse where possible, anything that cannot be undone goes to a person, and the whole story runs as a ten-minute demo (v0.1)."
+      "name": "Guard real agents",
+      "dates": "Feb 2–15",
+      "doneWhen": "Claude Code, Codex or any MCP or HTTP agent works through Intent Relay: reads pass, writes wait for an approval given in a terminal or a pull request, under team rules."
     },
     {
       "number": 6,
       "key": "wave-6",
-      "name": "Guard a real MCP server",
-      "doneWhen": "An AI agent talking to an MCP server through Intent Relay can read freely but cannot change anything without a preview and a bound approval."
-    },
-    {
-      "number": 7,
-      "key": "wave-7",
-      "name": "Prove connectors tell the truth",
-      "doneWhen": "Anyone writing a connector can run one command that tries to trick it with lost replies and lies, and gets a pass or fail report."
+      "name": "Connectors that prove they are honest",
+      "dates": "Feb 16–Mar 1",
+      "doneWhen": "A test kit catches connectors that lie, and the first real connectors (GitHub Issues, Slack, Stripe test mode, Postgres) pass it and publish their results."
     }
-  ]
+  ],
+  "supersededQuests": {
+    "IR-Q02": "IR-Q55",
+    "IR-Q03": "IR-Q61",
+    "IR-Q04": "IR-Q64",
+    "IR-Q05": "IR-Q70",
+    "IR-Q06": "IR-Q75",
+    "IR-Q07": "IR-Q90",
+    "IR-Q09": "IR-Q82",
+    "IR-Q11": "IR-Q53",
+    "IR-Q12": "IR-Q54",
+    "IR-Q13": "IR-Q54",
+    "IR-Q14": "IR-Q54",
+    "IR-Q15": "IR-Q55",
+    "IR-Q16": "IR-Q55",
+    "IR-Q17": "IR-Q53",
+    "IR-Q18": "IR-Q57",
+    "IR-Q19": "IR-Q57",
+    "IR-Q20": "IR-Q58",
+    "IR-Q21": "IR-Q58",
+    "IR-Q22": "IR-Q61",
+    "IR-Q23": "IR-Q61",
+    "IR-Q24": "IR-Q60",
+    "IR-Q25": "IR-Q63",
+    "IR-Q26": "IR-Q64",
+    "IR-Q27": "IR-Q60",
+    "IR-Q28": "IR-Q63",
+    "IR-Q29": "IR-Q59",
+    "IR-Q30": "IR-Q59",
+    "IR-Q31": "IR-Q68",
+    "IR-Q32": "IR-Q69",
+    "IR-Q33": "IR-Q69",
+    "IR-Q34": "IR-Q68",
+    "IR-Q35": "IR-Q75",
+    "IR-Q36": "IR-Q76",
+    "IR-Q37": "IR-Q76",
+    "IR-Q38": "IR-Q79",
+    "IR-Q39": "IR-Q78",
+    "IR-Q40": "IR-Q79",
+    "IR-Q41": "IR-Q82",
+    "IR-Q42": "IR-Q66",
+    "IR-Q43": "IR-Q83",
+    "IR-Q44": "IR-Q67",
+    "IR-Q45": "IR-Q83",
+    "IR-Q46": "IR-Q90",
+    "IR-Q47": "IR-Q90",
+    "IR-Q48": "IR-Q91",
+    "IR-Q49": "IR-Q92",
+    "IR-Q50": "IR-Q79",
+    "IR-Q51": "IR-Q83",
+    "IR-Q52": "IR-Q92"
+  }
 }

@@ -57,8 +57,8 @@ export function validateRoadmap(d) {
   return errors;
 }
 
-// Checks tanduna/quarter-plan.json: six consecutive two-week waves from QUARTER_START, 8-12 quests each
-// (50-70 in total), exactly the Q1 quests of tanduna/quests.json once each with unique Tanduna task ids,
+// Checks tanduna/quarter-plan.json: six consecutive two-week waves from QUARTER_START, 6-12 quests each
+// (40-70 in total; fewer, substantial quests beat padding), exactly the Q1 quests of tanduna/quests.json once each with unique Tanduna task ids,
 // and every dependency placed in the same or an earlier wave.
 const QUARTER_START = "2026-12-08";
 export function validateQuarterPlan(plan, quests) {
@@ -77,11 +77,12 @@ export function validateQuarterPlan(plan, quests) {
     const end = iso(day(QUARTER_START) + 14 * i + 13);
     if (w?.start !== start || w?.end !== end) errors.push(`${where}: must run ${start} to ${end}`);
     const qs = Array.isArray(w?.quests) ? w.quests : [];
-    if (qs.length < 8 || qs.length > 12) errors.push(`${where}: has ${qs.length} quests, needs 8 to 12`);
+    if (qs.length < 6 || qs.length > 12) errors.push(`${where}: has ${qs.length} quests, needs 6 to 12`);
     total += qs.length;
     for (const q of qs) {
       if (!byId.has(q?.id)) errors.push(`${where}: unknown quest ${JSON.stringify(q?.id)}`);
       else if (byId.get(q.id).quarter !== "Q1") errors.push(`${where}: ${q.id} is not a Q1 quest`);
+      else if (byId.get(q.id).milestone !== `W${i + 1}`) errors.push(`${where}: ${q.id} has milestone ${byId.get(q.id).milestone} in quests.json, not W${i + 1}`);
       if (typeof q?.taskId !== "string" || !/^tsk_[0-9a-f]{32}$/.test(q.taskId)) errors.push(`${where}: ${q?.id} needs a Tanduna taskId (tsk_ + 32 hex)`);
       else if (taskIds.has(q.taskId)) errors.push(`${where}: ${q?.id} task id used twice`);
       taskIds.add(q?.taskId);
@@ -89,7 +90,7 @@ export function validateQuarterPlan(plan, quests) {
       waveOf.set(q?.id, i);
     }
   });
-  if (total < 50 || total > 70) errors.push(`quarter-plan: ${total} quests, needs 50 to 70`);
+  if (total < 40 || total > 70) errors.push(`quarter-plan: ${total} quests, needs 40 to 70`);
   for (const q of quests) {
     if (q.quarter === "Q1" && !waveOf.has(q.id)) errors.push(`quarter-plan: missing Q1 quest ${q.id}`);
   }
@@ -130,7 +131,9 @@ function selfTest() {
     ["duplicate quest", (p) => p.waves[1].quests.push(structuredClone(p.waves[0].quests[0])), "appears twice"],
     ["unknown quest", (p) => (p.waves[2].quests[0].id = "IR-Q99"), "unknown quest"],
     ["dependency later", (p) => p.waves[0].quests.push(p.waves[5].quests.shift()), "depends on"],
-    ["small wave", (p) => p.waves[3].quests.splice(0, 2), "needs 8 to 12"],
+    ["small wave", (p) => p.waves[3].quests.splice(0, 2), "needs 6 to 12"],
+    ["swapped waves", (p) => { const a = p.waves[0].quests.pop(); const b = p.waves[1].quests.pop(); p.waves[0].quests.push(b); p.waves[1].quests.push(a); }, "not W1"],
+    ["too few quests", (p) => p.waves.forEach((w) => w.quests.splice(6)), "needs 40 to 70"],
     ["extra later-quarter quest", (p) => p.waves[5].quests.push({ id: "IR-Q08", taskId: `tsk_${"a".repeat(32)}` }), "IR-Q08 is not a Q1 quest"],
     ["swapped quest", (p) => (p.waves[5].quests[7] = { id: "IR-Q08", taskId: `tsk_${"a".repeat(32)}` }), "missing Q1 quest"],
     ["impossible date", (p) => (p.waves[0].end = "2026-99-99"), "waves[0]: must run"],

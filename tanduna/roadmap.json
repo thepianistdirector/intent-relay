@@ -39,27 +39,27 @@
     {
       "label": "Q1 · Dec 2026–Feb 2027",
       "status": "now",
-      "theme": "v0.1: preview, approve, survive crashes and undo honestly, then guard one MCP server",
-      "summary": "Someone can run a multi-step agent job against a practice supplier system, approve it from a readable preview, crash it or lose a reply, and watch it recover by checking the app instead of guessing. Failed jobs are undone in reverse, and anything irreversible goes to a person. By the end, a guard in front of one MCP server stops an agent from writing without a bound approval, and a test kit catches connectors that lie.",
+      "theme": "v0.1, then real agents and the first real connectors behind the guard",
+      "summary": "Someone can run a multi-step agent job against a practice supplier system, approve it from a readable preview, kill it or lose a reply, and watch it recover by checking the app instead of guessing. Failed jobs are undone in reverse, anything irreversible goes to a person, and v0.1 is an npm-ready package. By the end, MCP and HTTP agents cannot write without a bound approval under team rules, and a test kit certifies the first real connectors.",
       "goals": [
-        "Every common multi-app failure is written down as checked test data.",
-        "A practice supplier system runs locally and fails on command.",
-        "A person approves a readable preview, and any later edit voids the approval.",
-        "Jobs survive crashes and lost replies by checking the app, never repeating or inventing a change.",
-        "Release v0.1 with a ten-minute demo.",
-        "One MCP server guarded end to end, plus a connector test kit."
+        "Every common multi-app failure is written down as checked test data, and a practice supplier world runs with one command.",
+        "A person approves a readable plan; the approval names them, expires, and breaks if anything changes.",
+        "Jobs survive crashes and lost replies by asking the app, proven by killing the runner at every step.",
+        "Release v0.1 as an npm-ready package with a ten-minute demo, an SDK and an emergency stop.",
+        "MCP and HTTP agents guarded end to end, with team rules and approvals from a terminal or a pull request.",
+        "A connector test kit, and GitHub Issues, Slack, Stripe test mode and Postgres connectors that pass it."
       ]
     },
     {
       "label": "Q2 · Mar–May 2027",
       "status": "next",
-      "theme": "v0.2: real staging accounts behind the guard",
-      "summary": "Five or more connectors (code hosting, issue trackers, payments in test mode, chat notifications and a staging database) pass the connector test kit, and an HTTP proxy joins the MCP proxy. A team points Claude, Codex or any MCP client at real staging accounts, and every write is previewed and approved, and every failure is reconciled, undone where possible or handed to a person.",
+      "theme": "v0.2: real staging accounts and a growing connector commons",
+      "summary": "Ten or more connectors pass the test kit against real staging accounts, with recovery drills that kill jobs and lose replies on purpose. A team points Claude, Codex or any MCP or HTTP client at its staging systems, and every write is previewed and approved, and every failure is reconciled, undone where possible or handed to a person.",
       "goals": [
-        "Five or more connectors certified by the test kit against real staging accounts.",
-        "An HTTP proxy mode alongside the MCP proxy.",
-        "Run records exported without secrets and replayed for review.",
-        "Writing a new connector and passing the kit takes under 30 minutes."
+        "Ten or more connectors certified by the test kit against real staging accounts.",
+        "Recovery drills (process kills, lost replies, partial batches) run against every certified connector.",
+        "Writing a new connector and passing the kit takes under 30 minutes.",
+        "Approvals in chat as well as in pull requests, with the same binding and expiry."
       ]
     },
     {
@@ -71,7 +71,7 @@
         "Approval inbox with readable change cards.",
         "Side-by-side view of what changed when an approval breaks.",
         "Triage queue for steps whose outcome is still unknown.",
-        "Team rules and an emergency stop that halts every running job.",
+        "Team rules and the emergency stop managed from the browser.",
         "Strict separation between teams with their own credentials."
       ]
     },
