@@ -1,6 +1,6 @@
 # Contribute one observable change
 
-Start with [IR-Q56](https://github.com/thepianistdirector/intent-relay/issues/66). Remove the reservation preconditions in a test copy. Ask the linter to identify the field and suggest a fix. This first assertion gives a reviewer a concrete failure to reproduce.
+Start by [reproducing the supplier change](docs/reservation.md#test-the-integration-draft) in the integration draft. Try changing only the destination. A useful review includes the commit, commands, expected rejection, actual output and whether the log contains any provider write. For contract work, [review the linter draft](https://github.com/thepianistdirector/intent-relay/pull/115) against [IR-Q56](https://github.com/thepianistdirector/intent-relay/issues/66). Check which field and fix it reports for a missing precondition.
 
 ## Before writing code
 

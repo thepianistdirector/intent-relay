@@ -13,6 +13,19 @@ Live status ledger of completed, in-flight, and upcoming work.
 
 The six demo groups follow [the consolidation](https://github.com/thepianistdirector/intent-relay/pull/108). The old T4–T8 descriptions in [the tracker](https://github.com/thepianistdirector/intent-relay/issues/1) cover scenarios (Q53–55), services (Q57–58, Q61–62), previews (Q60, Q63–66), execution (Q59, Q68–74) and recovery (Q75–81). Use current quest IDs for contributions.
 
+### Submitted for review on December 11
+
+| Draft | What to verify |
+| --- | --- |
+| [IR-Q60 · #110](https://github.com/thepianistdirector/intent-relay/pull/110) | A changed destination blocks the plan. |
+| [IR-Q57 · #111](https://github.com/thepianistdirector/intent-relay/pull/111) | Duplicate delivery leaves one hold. |
+| [IR-Q59 · #112](https://github.com/thepianistdirector/intent-relay/pull/112) | A short write leaves the published log intact. |
+| [Local rehearsal · #113](https://github.com/thepianistdirector/intent-relay/pull/113) | Combines those three drafts. Reconcile a lost reply and undo in reverse. |
+| [IR-Q53 · #114](https://github.com/thepianistdirector/intent-relay/pull/114) | Reject blind retries and fictional rollback. |
+| [IR-Q56 · #115](https://github.com/thepianistdirector/intent-relay/pull/115) | Identify wildcard permissions and suggest a narrower grant. |
+
+These drafts carry no Tanduna completion. Check current review and merge status before depending on them.
+
 ## 2026-12-08
 
 - **Owner Alignment & Ambition Directives Recorded:** Recorded Lucas's interview answers and follow-up directives in `owner-model` (`2026-12-08-intent-relay-intent-relay-north-star-e6b079`, `2026-12-08-intent-relay-intent-relay-audience-18e464`, `2026-12-08-intent-relay-intent-relay-first-release-b92d7e`, `2026-12-08-intent-relay-intent-relay-out-of-scope-d14daa`, `2026-12-08-intent-relay-intent-relay-ambition-104ec6`, `2026-12-08-intent-relay-instabox-ci-github-app-b70e16`).

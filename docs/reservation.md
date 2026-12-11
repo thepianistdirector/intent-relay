@@ -30,3 +30,20 @@ The following is a design example for the runner. Start with 50 units. Read WH-A
 | Separate approved email already sent | Delivery evidence and recipient | Leave it recorded as sent. Ask a person to decide on a correction. |
 
 A useful audit entry names the reviewer, approval digest, action, destination, permission, state, provider evidence and next step. Keep unanswered calls visible. [Follow the demo milestones](../ROADMAP.md) to see which checks still need implementation.
+
+## Test the integration draft
+
+[PR #113](https://github.com/thepianistdirector/intent-relay/pull/113) combines three independent drafts. To try its local fixture from the clone above, use a separate worktree. Start with a free sibling directory name.
+
+```bash
+git fetch --no-tags origin refs/pull/113/head
+git worktree add --detach ../relay-review FETCH_HEAD
+cd ../relay-review
+git rev-parse HEAD
+npm ci
+npm run rehearse:supplier
+```
+
+Type `approve`, `edit 10 west`, `run` and `audit` on separate lines. Look for `draft: target` and **no hold or draft writes**. Then type `approve`, `run lost`, `retry`, `retry`, `undo`, `audit` and `quit`. Check for one hold receipt, one draft and a void before release. Report the exact revision and any discrepancy in review.
+
+[Read the full exercise at the tested revision](https://github.com/thepianistdirector/intent-relay/blob/18f7d36a7ecd81ab511c45c6a177a4003eb6f5c9/docs/supplier-rehearsal.md). The fixture persists audit evidence in temporary storage. It loses provider state on exit.

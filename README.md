@@ -4,7 +4,7 @@
 
 For developers building tool-calling agents and the operations teams reviewing their work, Intent Relay binds an approval to the exact proposed change. Edit the quantity, destination or required stock version and the check fails.
 
-**Try today** · Run the reservation test below. **Build next** · [Explain an unsafe contract](https://github.com/thepianistdirector/intent-relay/issues/66) by writing a test for a missing precondition. [Check current claims](https://tanduna.com/projects/intent-relay/quests) first.
+**Try today** · Run the reservation test below. **First contribution** · [Review the local rehearsal](https://github.com/thepianistdirector/intent-relay/pull/113). Change the supplier after approval and check that the old decision cannot create a draft. [See the walkthrough](docs/reservation.md#test-the-integration-draft).
 
 ## Try the approval check
 
@@ -30,7 +30,7 @@ Look for **validates a bound approval**. The original request passes. The test c
 | Reservations / SKU-42 | `inventory:reserve` | Hold 10. If the reply goes missing, look up the hold before retrying. |
 | North Supply / draft | `orders:draft:write` | Create a draft only after the hold is confirmed. If creation definitely fails, release the hold. |
 
-**Today** the TypeScript library validates [four operation contracts](src/examples/supplier-order-contracts.ts) and checks one action at a time. The table describes the workflow we want to run. No application receives these calls. The digest assumes a trusted approval store and does not authenticate a person.
+**On main at the December 11 baseline** the TypeScript library validates [four operation contracts](src/examples/supplier-order-contracts.ts) and checks one action at a time. The table describes the workflow we want to run. No application receives these calls. The digest assumes a trusted approval store and does not authenticate a person.
 
 **Planned** work includes an editable preview, a durable runner, provider reconciliation, a tool guard and a self-hosted console. A draft can be voided with a record. An email cannot be recalled. Unknown outcomes need investigation. We offer no universal rollback or exactly-once guarantee across providers.
 
