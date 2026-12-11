@@ -1,4 +1,5 @@
 # Intent Relay
+> **Local supplier rehearsal** · [Edit a draft, lose a receipt and undo the order](docs/supplier-rehearsal.md) with `npm ci` and `npm run rehearse:supplier`. This isolated example uses synthetic data and has no external transport.
 
 **Let AI agents change your business systems without blind writes or half-finished messes.**
 
