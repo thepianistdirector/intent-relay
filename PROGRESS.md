@@ -7,6 +7,12 @@ Live status ledger of completed, in-flight, and upcoming work.
 - **Active Phase:** `Q1` / `W1` (`v0.1` TypeScript implementation).
 - **Tracking Issue:** `#1` (Roadmap Execution Tracker).
 
+## 2026-12-11 · Public inventory
+
+[Main at dbea7266](https://github.com/thepianistdirector/intent-relay/commit/dbea7266b3f8e6c21cd9730d344e8c3da0f37c30) passed typecheck and 10 contract tests on Node 24. The public project showed 46 active briefs, zero completed, six available and 49 replaced. [PR #17](https://github.com/thepianistdirector/intent-relay/pull/17) already covers IR-Q01. Check it before starting overlapping work.
+
+The six demo groups follow [the consolidation](https://github.com/thepianistdirector/intent-relay/pull/108). The old T4–T8 descriptions in [the tracker](https://github.com/thepianistdirector/intent-relay/issues/1) cover scenarios (Q53–55), services (Q57–58, Q61–62), previews (Q60, Q63–66), execution (Q59, Q68–74) and recovery (Q75–81). Use current quest IDs for contributions.
+
 ## 2026-12-08
 
 - **Owner Alignment & Ambition Directives Recorded:** Recorded Lucas's interview answers and follow-up directives in `owner-model` (`2026-12-08-intent-relay-intent-relay-north-star-e6b079`, `2026-12-08-intent-relay-intent-relay-audience-18e464`, `2026-12-08-intent-relay-intent-relay-first-release-b92d7e`, `2026-12-08-intent-relay-intent-relay-out-of-scope-d14daa`, `2026-12-08-intent-relay-intent-relay-ambition-104ec6`, `2026-12-08-intent-relay-instabox-ci-github-app-b70e16`).

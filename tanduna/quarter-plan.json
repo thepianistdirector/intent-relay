@@ -2,7 +2,7 @@
   "note": "Six two-week waves of the Dec 2026 - Mar 2027 quarter after the 2026-12-09 quality re-plan. IR-Q53-IR-Q97 are published in tpub_4d34c1e0b3f8d7f06f21f76d773033e8; IR-Q01 stays in tpub_e2001901b7ac9e8ce71b60b7592f7355. The 49 replaced quests are superseded on Tanduna (see supersededQuests in quests.json).",
   "waves": [
     {
-      "name": "Wave 1 · Dec 8–21: Write down failures, plans and approvals",
+      "name": "Wave 1 · Dec 8–21: Catch a changed order",
       "start": "2026-12-08",
       "end": "2026-12-21",
       "quests": [
@@ -45,7 +45,7 @@
       ]
     },
     {
-      "name": "Wave 2 · Dec 22–Jan 4: A practice world and previews people can read",
+      "name": "Wave 2 · Dec 22–Jan 4: Review the supplier request",
       "start": "2026-12-22",
       "end": "2027-01-04",
       "quests": [
@@ -80,7 +80,7 @@
       ]
     },
     {
-      "name": "Wave 3 · Jan 5–18: Jobs that survive crashes and lost replies",
+      "name": "Wave 3 · Jan 5–18: Lose the receipt",
       "start": "2027-01-05",
       "end": "2027-01-18",
       "quests": [
@@ -115,7 +115,7 @@
       ]
     },
     {
-      "name": "Wave 4 · Jan 19–Feb 1: Honest undo and the v0.1 release",
+      "name": "Wave 4 · Jan 19–Feb 1: Recover a partial order",
       "start": "2027-01-19",
       "end": "2027-02-01",
       "quests": [
@@ -150,7 +150,7 @@
       ]
     },
     {
-      "name": "Wave 5 · Feb 2–15: Guard real agents",
+      "name": "Wave 5 · Feb 2–15: Block an unapproved tool call",
       "start": "2027-02-02",
       "end": "2027-02-15",
       "quests": [
@@ -189,7 +189,7 @@
       ]
     },
     {
-      "name": "Wave 6 · Feb 16–Mar 1: Connectors that prove they are honest",
+      "name": "Wave 6 · Feb 16–Mar 1: Challenge a connector",
       "start": "2027-02-16",
       "end": "2027-03-01",
       "quests": [

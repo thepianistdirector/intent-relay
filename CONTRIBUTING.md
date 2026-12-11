@@ -1,42 +1,35 @@
-# Contributing to Intent Relay
+# Contribute one observable change
 
-Thank you for helping build an honest, inspectable execution layer for AI agents.
+Start with [IR-Q56](https://github.com/thepianistdirector/intent-relay/issues/66). Remove the reservation preconditions in a test copy. Ask the linter to identify the field and suggest a fix. This first assertion gives a reviewer a concrete failure to reproduce.
 
-You can contribute through **[Intent Relay on Tanduna](https://tanduna.com/projects/intent-relay)**, where the next three months are published as six two-week waves of quests, or directly through a **GitHub Pull Request** on the matching issue. GitHub holds the source code, CI checks, and review history; Tanduna coordinates quests and contributor workflows.
+## Before writing code
 
-## Finding Something to Work On
+1. Check the [live brief and claim](https://tanduna.com/projects/intent-relay/quests), [open PRs](https://github.com/thepianistdirector/intent-relay/pulls) and the matching issue. Coordinate on the issue before larger work. An available task may already have a GitHub draft.
+2. Find the ID in [quests.json](tanduna/quests.json). Read its first step, exclusions, paths, checks and deliverable. Resolve retired IDs through `supersededQuests`. Check each dependency has merged into main. The [wave map](tanduna/quarter-plan.json) includes public task IDs. IR-Q08 and IR-Q10 are later GitHub work.
+3. Treat the saved Tanduna revision as binding for submissions. Check its model, effort, skills, base and review requirements. The catalogue adds proposed prerequisites where implementation needs them. In particular, the scenario server needs fault injection, the signing footer needs rendering, the crash test needs a surviving provider, triage needs identity, the SDK example needs its CLI and guide, Slack needs IR-Q01 and the final catalogue needs adapter results. Resolve discrepancies before claiming.
+4. Read [AGENTS.md](AGENTS.md) and [the validation skill](.agents/skills/intent-relay-validation/SKILL.md). The original TASKS.md, project-plan.json and task-contracts.json preserve earlier planning history. [Progress](PROGRESS.md) records what actually merged.
 
-1. Pick a quest whose `dependsOn` quests (in [tanduna/quests.json](tanduna/quests.json) and in each issue) have all merged. In Wave 1, quests with no dependencies are [IR-Q53](https://github.com/thepianistdirector/intent-relay/issues/63) (the failure format), [IR-Q56](https://github.com/thepianistdirector/intent-relay/issues/66) (the contract linter), [IR-Q57](https://github.com/thepianistdirector/intent-relay/issues/67) (the practice stock system), [IR-Q59](https://github.com/thepianistdirector/intent-relay/issues/69) (the crash-safe log) and [IR-Q60](https://github.com/thepianistdirector/intent-relay/issues/70) (plan approvals). Issues labeled [`quest`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Aquest) or [`good first issue`](https://github.com/thepianistdirector/intent-relay/issues?q=is%3Aissue+is%3Aopen+label%3Agood+first+issue) list their dependencies too.
-2. Review [ROADMAP.md](ROADMAP.md) and [PROGRESS.md](PROGRESS.md) to see the current milestone and active branches.
-3. Comment on the issue before starting larger work so contributors do not duplicate effort.
+## Reproduce the failure and the fix
 
-## Development Workflow
+Branch from current main. Keep one outcome per worktree and draft PR. Aim for fewer than 500 changed lines. Explain larger changes. Use only synthetic data and local fixtures. No real sends, secrets, shared credentials or production writes.
 
-1. **Fork and branch from `main`:** Keep each PR scoped to one quest or one vertical slice (target under ~500 changed lines).
-2. **Test first:** Add a failing test or reproducible validation check before implementing the change, then make the smallest change that turns it green.
-3. **Follow domain invariants:** Read [`.agents/skills/intent-relay-validation/SKILL.md`](.agents/skills/intent-relay-validation/SKILL.md):
-   - Declare operation permissions, preconditions, and reversibility class (`reversible`, `compensatable`, or `irreversible`) explicitly.
-   - Ensure approvals bind to exact arguments and preconditions and invalidate on any mutation.
-   - Distinguish timeout-before-send, ambiguous post-commit timeout (reconcile required), duplicate delivery, and irreversible actions.
-   - Never claim an irreversible effect was rolled back.
-4. **Verify locally and in CI:**
-   - Run the quest's stated test command and repository hygiene checks (`npm ci && npm run typecheck && npm test` and `node scripts/check-repo-hygiene.mjs`).
-   - Keep failed or unrun checks visible in your PR summary; never self-report skipped checks as passing.
-5. **Open a PR:** Include:
-   - What problem or quest the PR addresses (link the issue number or Tanduna quest ID).
-   - Exact acceptance command plus observed output before and after your change.
-   - Any follow-ups intentionally left out of scope.
+```bash
+npm ci
+npm run hygiene
+node scripts/validate-quests.mjs --self-test
+node scripts/validate-quests.mjs
+node scripts/validate-roadmap.mjs --self-test
+node scripts/validate-roadmap.mjs
+npm run typecheck
+npm test
+```
 
-## Using Coding Agents
+Keep a failing test first, then rerun the quest's `testCommand` and the full checks above. Future test paths describe acceptance work. A missing file is never a passing result. Include the inputs, expected and observed effects, before/after output and any unrun checks in the PR.
 
-Coding agents are welcome here under the same quality bar as human contributors:
+Bind approvals to targets, arguments and preconditions. Ask the provider after an ambiguous send. Show what was released, what remains and who needs to act. Never claim an irreversible action was undone.
 
-- Read [AGENTS.md](AGENTS.md) and [`.agents/skills/intent-relay-validation/SKILL.md`](.agents/skills/intent-relay-validation/SKILL.md) before making changes.
-- Give the agent one narrow quest and verify its tests and diff yourself.
-- Accepted, well-tested work matters more than generated volume.
+## Review and licence
 
-## Security, Privacy, and Licensing
+Link the quest and issue. Record actual authorship and evidence per AGENTS.md. Two independent cross-family approvals on the current head and green CI are required before merge. Recheck after every push. Verify the merged result before reporting completion.
 
-- **No secrets:** Never put credentials, API keys, private customer data, or live production tokens into code, fixtures, logs, or PR descriptions. Connector tests must use synthetic fixtures or isolated sandbox accounts.
-- **License:** All contributions are licensed under [GNU AGPL-3.0](LICENSE). Only contribute material you have the right to publish under AGPL-3.0, and document third-party dependency licenses before adding new packages.
-- **Governance:** Initial stewardship sits with the repository owner while founding maintainers are established.
+The repository owner stewards contributions under [GNU AGPL-3.0](LICENSE). Contribute only material you can license and check dependency compatibility before adoption.
