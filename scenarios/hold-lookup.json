@@ -1,0 +1,18 @@
+{
+  "id": "hold-lookup",
+  "title": "A reservation receipt is missing",
+  "steps": [
+    {
+      "id": "hold",
+      "operation": "reservation.hold_units",
+      "target": "WH-AR-1/SKU-42",
+      "reversibility": "reversible",
+      "state": "ambiguous"
+    }
+  ],
+  "failure": { "step": "hold", "kind": "timeout_after_send" },
+  "known": ["The request for ten units left with key H42."],
+  "unknown": ["Whether H42 reduced stock."],
+  "safe": ["reconcile"],
+  "forbidden": ["retry", "compensate"]
+}

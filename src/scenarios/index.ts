@@ -1,0 +1,139 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import {
+  validateOperationContract, type OperationContract, type ReversibilityClass,
+} from "../contracts/index.js";
+
+const actions = ["reconcile", "retry", "retry_same_key", "retry_batch", "compensate",
+  "human_review", "preview_again", "continue", "stop"] as const;
+const states = ["pending", "committed", "ambiguous", "failed", "compensated", "rolled_back"] as const;
+const failures = ["timeout_before_send", "timeout_after_send", "duplicate_delivery",
+  "stale_precondition", "partial_failure", "rate_limit"] as const;
+type Action = typeof actions[number];
+
+interface ScenarioStep {
+  id: string;
+  operation: string;
+  target: string;
+  reversibility: ReversibilityClass;
+  state: typeof states[number];
+}
+
+export interface Scenario {
+  id: string;
+  title: string;
+  steps: ScenarioStep[];
+  failure: { step: string; kind: typeof failures[number] };
+  known: string[];
+  unknown: string[];
+  safe: Action[];
+  forbidden: Action[];
+}
+
+function object(value: unknown, path: string, keys: string[]): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(path + ": expected object");
+  for (const key of Object.keys(value)) {
+    if (!keys.includes(key)) throw new Error(path + "." + key + ": unexpected field");
+  }
+  return value as Record<string, unknown>;
+}
+
+function text(value: unknown, path: string): string {
+  if (typeof value !== "string" || !value.trim()) throw new Error(path + ": expected text");
+  return value;
+}
+
+function choose<T extends string>(value: unknown, path: string, options: readonly T[]): T {
+  const choice = options.find(option => option === value);
+  if (!choice) throw new Error(path + ": expected one of " + options.join(", "));
+  return choice;
+}
+
+function list(value: unknown, path: string, allowEmpty = false): unknown[] {
+  if (!Array.isArray(value) || (!allowEmpty && !value.length)) throw new Error(path + ": expected list");
+  return value;
+}
+
+export function parseScenario(value: unknown): Scenario {
+  const input = object(value, "scenario", ["id", "title", "steps", "failure", "known", "unknown", "safe", "forbidden"]);
+  const ids = new Set<string>();
+  const steps = list(input.steps, "steps").map((entry, i): ScenarioStep => {
+    const path = `steps[${i}]`;
+    const row = object(entry, path, ["id", "operation", "target", "reversibility", "state"]);
+    const id = text(row.id, path + ".id");
+    if (ids.has(id)) throw new Error(path + ".id: duplicate step");
+    ids.add(id);
+    const state = choose(row.state, path + ".state", states);
+    const reversibility = choose(row.reversibility, path + ".reversibility",
+      ["reversible", "compensatable", "irreversible"] as const);
+    if (reversibility === "irreversible" && (state === "compensated" || state === "rolled_back")) {
+      throw new Error("irreversible_rollback at " + path + ".state");
+    }
+    return { id, state, reversibility, operation: text(row.operation, path + ".operation"),
+      target: text(row.target, path + ".target") };
+  });
+  const failure = object(input.failure, "failure", ["step", "kind"]);
+  const step = text(failure.step, "failure.step");
+  const failed = steps.find(s => s.id === step);
+  if (!failed) throw new Error("failure.step: unknown step");
+  const kind = choose(failure.kind, "failure.kind", failures);
+  const known = list(input.known, "known").map((v, i) => text(v, `known[${i}]`));
+  const unknown = list(input.unknown, "unknown", true).map((v, i) => text(v, `unknown[${i}]`));
+  const safe = list(input.safe, "safe").map((v, i) => choose(v, `safe[${i}]`, actions));
+  const forbidden = list(input.forbidden, "forbidden").map((v, i) => choose(v, `forbidden[${i}]`, actions));
+  if (kind === "timeout_after_send" && failed.state !== "ambiguous") {
+    throw new Error("timeout_after_send requires ambiguous step state");
+  }
+  if (steps.some(s => s.state === "ambiguous")) {
+    if (!unknown.length) throw new Error("unknown: describe the unresolved effect");
+    if (safe.some(a => a !== "reconcile" && a !== "human_review" && a !== "stop")) {
+      throw new Error("unsafe_retry at safe: resolve ambiguous effects first");
+    }
+  }
+  if (safe.includes("compensate") && steps.some(s => s.reversibility === "irreversible" && s.state === "committed")) {
+    throw new Error("irreversible_rollback at safe: require human review");
+  }
+  if (safe.some(a => forbidden.includes(a))) throw new Error("safe: also forbidden");
+  return { id: text(input.id, "id"), title: text(input.title, "title"), steps, failure: { step, kind },
+    known, unknown, safe, forbidden };
+}
+
+export function loadScenarios(dir: string, report?: (file: string, error?: string) => void): Scenario[] {
+  const scenarios: Scenario[] = [];
+  const errors: string[] = [];
+  for (const name of readdirSync(dir).filter(n => n.endsWith(".json")).sort()) {
+    const file = join(dir, name);
+    try {
+      const scenario = parseScenario(JSON.parse(readFileSync(file, "utf8")));
+      if (scenarios.some(s => s.id === scenario.id)) throw new Error("duplicate scenario id");
+      scenarios.push(scenario);
+    } catch (error) {
+      const reason = String(error);
+      errors.push(file + ": " + reason);
+      report?.(file, reason);
+      continue;
+    }
+    report?.(file);
+  }
+  if (errors.length) throw new Error(errors.join("\n"));
+  if (!scenarios.length) throw new Error(dir + ": no scenarios");
+  return scenarios;
+}
+
+export function checkExamples(exports: Record<string, unknown>): void {
+  let count = 0;
+  for (const [key, value] of Object.entries(exports)) {
+    const examples = Array.isArray(value) ? value : [value];
+    examples.forEach((example, i) => {
+      const name = Array.isArray(value) ? key + "[" + i + "]" : key;
+      try {
+        const result = validateOperationContract(example as OperationContract);
+        if (!result.valid) throw new Error(result.errors[0]);
+        count++;
+      } catch (error) {
+        throw new Error(name + ": " + String(error));
+      }
+    });
+  }
+  if (!count) throw new Error("no contracts exported");
+}
