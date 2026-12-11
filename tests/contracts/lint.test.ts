@@ -1,0 +1,31 @@
+import { expect, it } from "vitest";
+import { lintContract } from "../../src/contracts/index.js";
+import type { OperationContract } from "../../src/contracts/index.js";
+import {
+  DISPATCH_SUPPLIER_EMAIL_CONTRACT as email, HOLD_RESERVATION_CONTRACT as hold,
+  CREATE_DRAFT_ORDER_CONTRACT as order, SUPPLIER_ORDER_CONTRACTS,
+} from "../../src/examples/supplier-order-contracts.js";
+
+const cases: [string, string, OperationContract][] = [
+  ["missing_reconcile", "phases.reconcile", { ...email, phases: { ...email.phases,
+    reconcile: { ...email.phases.reconcile, description: "" } } }],
+  ["missing_reconcile", "phases.reconcile", { ...email, phases: { ...email.phases,
+    reconcile: { ...email.phases.reconcile, strategy: "query_by_resource_state" } } }],
+  ["missing_recovery", "recoveryGuidance", { ...email, recoveryGuidance: "Retry immediately" }],
+  ["missing_compensation", "phases.compensate", { ...order, phases: { ...order.phases,
+    compensate: { supported: false, description: "" } } }],
+  ["missing_preconditions", "requiredPreconditions", { ...hold, requiredPreconditions: [] }],
+  ["broad_permission", "requiredPermissions", { ...hold, requiredPermissions: ["inventory:*"] }],
+  ["broad_permission", "requiredPermissions", { ...hold, requiredPermissions: ["inventory:reserve", "orders:admin"] }],
+];
+
+it.each(cases)("explains %s with a field and fix", (id, field, contract) => {
+  const finding = lintContract(contract).find(f => f.rule === id);
+  expect(finding?.severity).toBe("error");
+  expect(finding?.message).toContain(field);
+  expect(finding?.fix.length).toBeGreaterThan(15);
+});
+
+it("accepts narrow grants, read-only lookups and documented manual review", () => {
+  for (const contract of SUPPLIER_ORDER_CONTRACTS) expect(lintContract(contract)).toEqual([]);
+});
