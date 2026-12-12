@@ -41,7 +41,9 @@ npm run relay -- demo
 2. **Review the change.** North quotes $14.50 per unit. The total rises from $100 to $145, which exceeds the $120 ceiling by $25. The supplier draft stays paused.
 3. **Decide.** Look for `1 hold · 1 draft` after a fresh approval. In the printed folder compare `status/review.html` with `terms/review.html`. Both capture earlier decisions. The first hides prices. The second can propose a ceiling. Neither can grant permission.
 
-[Make the decision yourself](https://github.com/thepianistdirector/intent-relay/blob/a13b585cada94fdd94134881f5553aa1a3331ec4/docs/portable-order.md) · [Connect a local client](https://github.com/thepianistdirector/intent-relay/blob/a13b585cada94fdd94134881f5553aa1a3331ec4/docs/local-clients.md) · [See the recovery rules](docs/continuity.md)
+[Make the decision yourself](https://github.com/thepianistdirector/intent-relay/blob/c6269c89842b49f4bbbd8dd3d92e011a75ae7ba1/docs/portable-order.md) · [Connect a local client](https://github.com/thepianistdirector/intent-relay/blob/c6269c89842b49f4bbbd8dd3d92e011a75ae7ba1/docs/local-clients.md) · [See the recovery rules](docs/continuity.md)
+
+With Chrome installed, or Chromium at `/usr/bin/chromium` on Linux, run `npm test -- tests/transfer/offline.test.ts` on the handoff branch. The offline test downloads and reimports a proposed limit. Check for zero drafts before approval and one after retry.
 
 **First contribution** · On this branch run `npm test -- tests/transfer/crash.test.ts`. Check the provider counts after the worker dies and restarts twice. Try [one extra failure](docs/continuity.md#review-the-price-change) before proposing a patch. Check [existing work](CONTRIBUTING.md) first.
 

@@ -46,4 +46,4 @@ npm run rehearse:supplier
 
 Type `approve`, `edit 10 west`, `run` and `audit` on separate lines. Look for `draft: target` and **no hold or draft writes**. Then type `approve`, `run lost`, `retry`, `retry`, `undo`, `audit` and `quit`. Check for one hold receipt, one draft and a void before release. Report the exact revision and any discrepancy in review.
 
-[Read the full exercise at the tested revision](https://github.com/thepianistdirector/intent-relay/blob/a34a1809532f8c5eddbf2b7af34966e75ff9e13f/docs/supplier-rehearsal.md). The fixture persists audit evidence in temporary storage. It loses provider state on exit.
+[Read the full exercise at the tested revision](https://github.com/thepianistdirector/intent-relay/blob/09764a1d7e3dab13447ff4c839d48492a583e5b3/docs/supplier-rehearsal.md). The fixture persists audit evidence in temporary storage. It loses provider state on exit.
