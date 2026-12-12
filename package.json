@@ -11,8 +11,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "hygiene": "node scripts/check-repo-hygiene.mjs",
-    "rehearse:supplier": "tsc --noEmit false --outDir dist/rehearsal --rootDir . && node dist/rehearsal/src/rehearsal/cli.js"
+    "hygiene": "node scripts/check-repo-hygiene.mjs"
+    , "rehearse:supplier": "tsc --noEmit false --outDir dist/rehearsal --rootDir . && node dist/rehearsal/src/rehearsal/cli.js"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
