@@ -42,7 +42,11 @@ export function lintContract(contract: OperationContract): Finding[] {
     error("missing_reconcile", "phases.reconcile leaves a lost write reply unresolved.",
       "Document a supported lookup or name the manual check an operator must perform before retrying.");
   }
-  const guidance = contract.recoveryGuidance;
+  // A parenthetical does not end a prohibition. Keep separate retry warnings
+  // from negating an affirmative instruction to involve an operator.
+  const guidance = contract.recoveryGuidance
+    .replace(/\b(never|not|don't|without|avoid|skip|no)\s*,[^,;.!?\n]+,\s*/gi, "$1 ")
+    .replace(/\b(never|do not|don't)\s+(retry|resend)\s+without\s+(human|operator|manual)\s+review\b/gi, "");
   const directsReview = /\b(ask|require|pause for|escalate to|contact|notify|seek|request|await)\b[^.!?;,\n]{0,45}\b(human|person|operator|manual review)\b/i;
   const skipsReview = /\b(no|without|skip|avoid|never|not|don't)\b[^.!?;,\n]{0,45}\b(human|person|operator|manual|review)\b|\breview (?:is )?(?:unnecessary|optional|not required)\b/i;
   if (contract.reversibility === "irreversible" && (!directsReview.test(guidance) || skipsReview.test(guidance))) {

@@ -53,3 +53,13 @@ it.each(["Do not resend, ask a human to check.", "Do not retry automatically; as
     expect(lintContract({ ...email, recoveryGuidance })).toEqual([]);
   },
 );
+
+it.each(["Do not, under any circumstances, ask a person to check. Resend immediately.",
+  "Never, even on failure, contact a human operator."])("rejects interrupted prohibitions (%s)", recoveryGuidance => {
+  expect(lintContract({ ...email, recoveryGuidance }).map(f => f.rule)).toContain("missing_recovery");
+});
+
+it("allows an explicit review requirement before a retry", () => {
+  const recoveryGuidance = "Ask an operator to check H42; never retry without operator review.";
+  expect(lintContract({ ...email, recoveryGuidance })).toEqual([]);
+});
