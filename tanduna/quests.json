@@ -7,7 +7,7 @@
   "quests": [
     {
       "id": "IR-Q01",
-      "title": "Add a fourth domain operation contract example (webhook or Slack notification)",
+      "title": "Add an irreversible notification operation contract example (webhook or Slack)",
       "quarter": "Q1",
       "milestone": "W1",
       "difficulty": "S",
@@ -19,7 +19,7 @@
       "acceptanceCriteria": [
         "Operation declares read/prepare/commit/reconcile/compensate capabilities explicitly, marking commit as irreversible.",
         "Approval verification binds to recipient, channel/endpoint, and message digest, failing if any field mutates.",
-        "Unit tests cover valid approval, mutated-argument rejection, and explicit refusal to mark the operation as rolled back."
+        "Unit tests cover valid approval, mutated-argument rejection, and the non-rollback rule: the contract declares reversibility 'irreversible' with compensate.supported false, and validateOperationContract rejects a variant that claims compensation."
       ],
       "scopePaths": [
         "src/examples/",
@@ -29,7 +29,9 @@
       "expectedDeliverable": "A focused PR adding the notification operation contract module and passing unit tests.",
       "dependsOn": [],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/3",
-      "prerequisiteMilestone": "W1-T1 (merged in PR #14)"
+      "prerequisiteMilestone": "W1-T1 (merged in PR #14)",
+      "firstStep": "Flip compensate.supported on an irreversible post and expect validation to fail.",
+      "exclusions": "No webhook calls or delivery adapter."
     },
     {
       "id": "IR-Q53",
@@ -76,7 +78,9 @@
         "IR-Q11",
         "IR-Q17"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/63"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/63",
+      "firstStep": "Load a fixture that recommends resending an unanswered write and assert a field error.",
+      "exclusions": "Leave the full scenario set to Q54 and Q55."
     },
     {
       "id": "IR-Q54",
@@ -119,7 +123,9 @@
         "IR-Q13",
         "IR-Q14"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/64"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/64",
+      "firstStep": "Model a lost hold receipt and require a lookup before any retry.",
+      "exclusions": "Keep the runner and fault injection out."
     },
     {
       "id": "IR-Q55",
@@ -162,7 +168,9 @@
         "IR-Q16",
         "IR-Q02"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/65"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/65",
+      "firstStep": "Change stock after approval and require a new preview. Add a fictional $120 ceiling and record why a $145 quote must pause the draft.",
+      "exclusions": "Describe failures without executing orders."
     },
     {
       "id": "IR-Q56",
@@ -198,7 +206,9 @@
       "expectedDeliverable": "A PR adding the contract linter, its command and tests.",
       "dependsOn": [],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/66"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/66",
+      "firstStep": "Remove the hold preconditions and require a field name and fix hint.",
+      "exclusions": "Leave contract execution and provider discovery out."
     },
     {
       "id": "IR-Q57",
@@ -241,7 +251,9 @@
         "IR-Q18",
         "IR-Q19"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/67"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/67",
+      "firstStep": "Deliver one hold key twice and assert a single decrement.",
+      "exclusions": "Leave draft orders and mailbox behavior to Q58."
     },
     {
       "id": "IR-Q58",
@@ -282,7 +294,9 @@
         "IR-Q20",
         "IR-Q21"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/68"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/68",
+      "firstStep": "Create the same draft twice and assert one ID after a lost reply.",
+      "exclusions": "No external mail or automatic unsend."
     },
     {
       "id": "IR-Q59",
@@ -322,7 +336,9 @@
         "IR-Q29",
         "IR-Q30"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/69"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/69",
+      "firstStep": "Reject an ambiguous-to-committed transition without evidence.",
+      "exclusions": "Leave runner orchestration to Q68."
     },
     {
       "id": "IR-Q60",
@@ -363,7 +379,9 @@
         "IR-Q24",
         "IR-Q27"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/70"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/70",
+      "firstStep": "Change the draft destination and require verification to name that step. Change a price, restore its value under a new revision and challenge the earlier approval.",
+      "exclusions": "Keep identity signatures in Q65."
     },
     {
       "id": "IR-Q61",
@@ -415,7 +433,9 @@
         "IR-Q03",
         "IR-Q23"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/71"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/71",
+      "firstStep": "Lose the second hold reply and replay the same fault schedule.",
+      "exclusions": "Leave HTTP routing to Q62."
     },
     {
       "id": "IR-Q62",
@@ -449,10 +469,13 @@
       "expectedDeliverable": "A PR adding the practice world server, its commands, docs and an integration test.",
       "dependsOn": [
         "IR-Q57",
-        "IR-Q58"
+        "IR-Q58",
+        "IR-Q61"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/72"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/72",
+      "firstStep": "Start on loopback with a scenario and assert the first failing response.",
+      "exclusions": "No public listener by default."
     },
     {
       "id": "IR-Q63",
@@ -495,7 +518,9 @@
         "IR-Q25",
         "IR-Q28"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/73"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/73",
+      "firstStep": "Preview a draft and an email and locate the irreversible recipient in schema-validated output. Use ten units and show the destination, quoted amount and ceiling separately.",
+      "exclusions": "Leave text formatting to Q64."
     },
     {
       "id": "IR-Q64",
@@ -539,7 +564,9 @@
         "IR-Q26",
         "IR-Q04"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/74"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/74",
+      "firstStep": "Change one quantity and assert the escaped diff shows both values.",
+      "exclusions": "Leave signing to Q65."
     },
     {
       "id": "IR-Q65",
@@ -574,10 +601,13 @@
       "testCommand": "npm run typecheck && npm test -- tests/plan/approval-identity.test.ts",
       "expectedDeliverable": "A PR adding approver identity and expiry to approvals, with tests.",
       "dependsOn": [
-        "IR-Q60"
+        "IR-Q60",
+        "IR-Q64"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/75"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/75",
+      "firstStep": "Sign with the wrong principal and expect rejection under an injected clock.",
+      "exclusions": "Leave team quorum to Q85."
     },
     {
       "id": "IR-Q66",
@@ -613,7 +643,9 @@
       "replaces": [
         "IR-Q42"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/76"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/76",
+      "firstStep": "Answer no and verify the rejection file cannot authorize a write.",
+      "exclusions": "No workflow execution."
     },
     {
       "id": "IR-Q67",
@@ -647,7 +679,9 @@
       "replaces": [
         "IR-Q44"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/77"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/77",
+      "firstStep": "Seed a nested secret and check the export omits it but preserves step IDs. Try a status-only copy with H42 unknown. Preserve that uncertainty while omitting supplier, amounts and approval material.",
+      "exclusions": "Do not alter the original log."
     },
     {
       "id": "IR-Q68",
@@ -691,7 +725,9 @@
         "IR-Q31",
         "IR-Q34"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/78"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/78",
+      "firstStep": "Change stock between approval and commit and assert zero writes.",
+      "exclusions": "Leave ambiguous resume to Q69."
     },
     {
       "id": "IR-Q69",
@@ -733,7 +769,9 @@
         "IR-Q33",
         "IR-Q32"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/79"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/79",
+      "firstStep": "Drop a successful hold reply and require a lookup before resume. On an unavailable lookup, assert that the draft remains stopped and no second hold is sent.",
+      "exclusions": "Leave process killing to Q71."
     },
     {
       "id": "IR-Q70",
@@ -770,7 +808,9 @@
       "replaces": [
         "IR-Q05"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/80"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/80",
+      "firstStep": "Remove a receipt and assert the checker says unverified.",
+      "exclusions": "Do not contact providers or repair logs."
     },
     {
       "id": "IR-Q71",
@@ -802,10 +842,13 @@
       "expectedDeliverable": "A PR adding the crash kill matrix, its command and CI step.",
       "dependsOn": [
         "IR-Q69",
-        "IR-Q61"
+        "IR-Q61",
+        "IR-Q62"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/81"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/81",
+      "firstStep": "Kill the child after apply and before log append and count provider records on resume. After H42 commits, lose the reply and restart twice. Repeat for D42. Check independent histories for one hold, one linked draft and no duplicate. Preserve the full boundary matrix.",
+      "exclusions": "No remote processes or real accounts."
     },
     {
       "id": "IR-Q72",
@@ -839,7 +882,9 @@
         "IR-Q68"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/82"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/82",
+      "firstStep": "Race two reservations for the last unit and check the losing job.",
+      "exclusions": "Leave distributed leases out."
     },
     {
       "id": "IR-Q73",
@@ -871,10 +916,13 @@
       "testCommand": "npm run typecheck && npm test -- tests/cli/triage.test.ts",
       "expectedDeliverable": "A PR adding the triage command and tests.",
       "dependsOn": [
-        "IR-Q69"
+        "IR-Q69",
+        "IR-Q65"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/83"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/83",
+      "firstStep": "Try resolution without a note and assert no log append.",
+      "exclusions": "Never resolve from silence."
     },
     {
       "id": "IR-Q74",
@@ -911,7 +959,9 @@
         "IR-Q63"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/84"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/84",
+      "firstStep": "Rehearse the same plan twice and compare snapshots of the untouched source.",
+      "exclusions": "Do not reuse a rehearsal approval for live work."
     },
     {
       "id": "IR-Q75",
@@ -951,7 +1001,9 @@
         "IR-Q35",
         "IR-Q06"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/85"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/85",
+      "firstStep": "Fail line three and verify releases in order two then one.",
+      "exclusions": "Leave incident presentation to Q76."
     },
     {
       "id": "IR-Q76",
@@ -993,7 +1045,9 @@
         "IR-Q36",
         "IR-Q37"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/86"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/86",
+      "firstStep": "Feed an irreversible send into the report and require a named human task. A release request without a receipt must stay unresolved. Even confirmed release leaves a prior irreversible cut for a person.",
+      "exclusions": "Do not issue a correction automatically."
     },
     {
       "id": "IR-Q77",
@@ -1029,7 +1083,9 @@
         "IR-Q69"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/87"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/87",
+      "firstStep": "Stop during a retry wait and verify no further write starts.",
+      "exclusions": "Do not erase in-flight records."
     },
     {
       "id": "IR-Q78",
@@ -1065,7 +1121,9 @@
       "replaces": [
         "IR-Q39"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/88"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/88",
+      "firstStep": "Run the lost-reply scenario through the public runner and count effects. Verify changed supplier rejection before submission. Require a new decision on a $145 quote after a $120 ceiling.",
+      "exclusions": "Keep new scenario formats out."
     },
     {
       "id": "IR-Q79",
@@ -1121,7 +1179,9 @@
         "IR-Q40",
         "IR-Q50"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/89"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/89",
+      "firstStep": "Capture demo output for a partial failure and find the recovery instruction. Ask a second reader to identify the unknown hold and the $25 overrun before revealing the answer.",
+      "exclusions": "No release or registry writes."
     },
     {
       "id": "IR-Q80",
@@ -1155,10 +1215,15 @@
       "expectedDeliverable": "A PR adding the SDK facade, an example agent, docs and tests.",
       "dependsOn": [
         "IR-Q68",
-        "IR-Q75"
+        "IR-Q75",
+        "IR-Q79",
+        "IR-Q66",
+        "IR-Q62"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/90"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/90",
+      "firstStep": "Pass plan B with approval A through the facade and expect rejection.",
+      "exclusions": "Keep internal runner types private."
     },
     {
       "id": "IR-Q81",
@@ -1198,7 +1263,9 @@
         "IR-Q78"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/91"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/91",
+      "firstStep": "Import the packed tarball in a fresh TypeScript project and fail on a removed export.",
+      "exclusions": "Dry run only. No registry publication."
     },
     {
       "id": "IR-Q82",
@@ -1240,7 +1307,9 @@
         "IR-Q09",
         "IR-Q41"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/92"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/92",
+      "firstStep": "Call an undeclared write and expect undeclared_operation.",
+      "exclusions": "Leave stdio transport to Q83."
     },
     {
       "id": "IR-Q83",
@@ -1297,7 +1366,9 @@
         "IR-Q45",
         "IR-Q51"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/93"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/93",
+      "firstStep": "Send an unapproved write to the sample server and count downstream calls.",
+      "exclusions": "Do not set a speed threshold."
     },
     {
       "id": "IR-Q84",
@@ -1331,7 +1402,9 @@
         "IR-Q83"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/94"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/94",
+      "firstStep": "Parse each client example and verify its local proxy command. Use the same denied operation for each example. Record which clients were actually exercised.",
+      "exclusions": "No client sign-in or account changes."
     },
     {
       "id": "IR-Q85",
@@ -1369,7 +1442,9 @@
         "IR-Q68"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/95"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/95",
+      "firstStep": "Submit two approvals from one principal and assert quorum fails.",
+      "exclusions": "Do not count display names."
     },
     {
       "id": "IR-Q86",
@@ -1405,7 +1480,9 @@
         "IR-Q65"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/96"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/96",
+      "firstStep": "Replay an approval comment after a head change and expect rejection.",
+      "exclusions": "Use recorded events only. No public comments."
     },
     {
       "id": "IR-Q87",
@@ -1442,7 +1519,9 @@
         "IR-Q62"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/97"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/97",
+      "firstStep": "Send an unapproved request to a loopback upstream and expect 409 with zero forwarded writes.",
+      "exclusions": "No arbitrary upstream hosts."
     },
     {
       "id": "IR-Q88",
@@ -1478,7 +1557,9 @@
         "IR-Q70"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/98"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/98",
+      "firstStep": "Replay a redacted export with a missing receipt and display the gap. Disconnect the reviewer and verify that replay still distinguishes unknown from confirmed without access to a provider.",
+      "exclusions": "No provider calls or side effects."
     },
     {
       "id": "IR-Q89",
@@ -1515,7 +1596,9 @@
         "IR-Q68"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/99"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/99",
+      "firstStep": "Collect one failed run in memory and check spans for argument leakage.",
+      "exclusions": "No hosted collector."
     },
     {
       "id": "IR-Q90",
@@ -1566,7 +1649,9 @@
         "IR-Q07",
         "IR-Q47"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/100"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/100",
+      "firstStep": "Feed a connector that falsely reports compensation into the kit and require a failing rule ID. Make a fake adapter report success while its provider history contains two holds for one commitment.",
+      "exclusions": "Keep provider adapters separate."
     },
     {
       "id": "IR-Q91",
@@ -1599,7 +1684,9 @@
       "replaces": [
         "IR-Q48"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/101"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/101",
+      "firstStep": "Return a timeout from a stub HTTP commit and verify the configured lookup route.",
+      "exclusions": "No real API requests."
     },
     {
       "id": "IR-Q92",
@@ -1646,7 +1733,9 @@
         "IR-Q49",
         "IR-Q52"
       ],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/102"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/102",
+      "firstStep": "Break one template capability and expect the connector check to identify it. Start with a fictional hold and document the evidence needed to retry safely.",
+      "exclusions": "Do not publish template packages."
     },
     {
       "id": "IR-Q93",
@@ -1681,7 +1770,9 @@
         "IR-Q90"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/103"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/103",
+      "firstStep": "Replay a lost issue creation reply against recorded fixtures and check for duplicates.",
+      "exclusions": "No writes to GitHub."
     },
     {
       "id": "IR-Q94",
@@ -1713,10 +1804,13 @@
       "testCommand": "npm run typecheck && npm test -- tests/connectors/slack/",
       "expectedDeliverable": "A PR adding the Slack connector, fixtures, docs and tests.",
       "dependsOn": [
-        "IR-Q90"
+        "IR-Q90",
+        "IR-Q01"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/104"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/104",
+      "firstStep": "Lose a webhook reply and require human follow-up with the URL redacted.",
+      "exclusions": "No live Slack messages."
     },
     {
       "id": "IR-Q95",
@@ -1751,7 +1845,9 @@
         "IR-Q90"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/105"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/105",
+      "firstStep": "Present a live-mode key placeholder and expect refusal before transport.",
+      "exclusions": "No charges or actual refunds."
     },
     {
       "id": "IR-Q96",
@@ -1795,7 +1891,9 @@
         "IR-Q90"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/106"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/106",
+      "firstStep": "Change a row after update and verify undo records a conflict.",
+      "exclusions": "Disposable local database only. No automatic delete recovery."
     },
     {
       "id": "IR-Q97",
@@ -1830,10 +1928,16 @@
       "expectedDeliverable": "A PR adding the generated connector catalogue and its check.",
       "dependsOn": [
         "IR-Q90",
-        "IR-Q92"
+        "IR-Q92",
+        "IR-Q93",
+        "IR-Q94",
+        "IR-Q95",
+        "IR-Q96"
       ],
       "replaces": [],
-      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/107"
+      "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/107",
+      "firstStep": "Change one kit result and assert the catalogue freshness check fails. Compare two versions of the same adapter and surface the date and scope of the failing drill.",
+      "exclusions": "Do not certify an untested operation."
     },
     {
       "id": "IR-Q08",
@@ -1862,7 +1966,9 @@
         "IR-Q68"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/10",
-      "prerequisiteMilestone": "W3-T2"
+      "prerequisiteMilestone": "W3-T2",
+      "firstStep": "Request a different tenant's preview and expect refusal without metadata.",
+      "exclusions": "Leave browser cards to Q10."
     },
     {
       "id": "IR-Q10",
@@ -1892,51 +1998,53 @@
         "IR-Q76"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/12",
-      "prerequisiteMilestone": "W2-T2"
+      "prerequisiteMilestone": "W2-T2",
+      "firstStep": "Render a hostile target string and verify escaped text plus the irreversible warning.",
+      "exclusions": "No backend writes."
     }
   ],
   "waves": [
     {
       "number": 1,
       "key": "wave-1",
-      "name": "Write down failures, plans and approvals",
+      "name": "Catch a changed commitment",
       "dates": "Dec 8–21",
-      "doneWhen": "Every common multi-app failure is checked test data, a practice stock system runs locally, a job's steps are logged crash-safely and a whole plan can be approved and voided."
+      "doneWhen": "Change a ten-unit order after sign-off. Require zero writes under the old approval. Replay a torn log, deliver one hold twice and void a draft. Count one deduction and reject unsafe scenarios."
     },
     {
       "number": 2,
       "key": "wave-2",
-      "name": "A practice world and previews people can read",
+      "name": "Decide what a successor may see",
       "dates": "Dec 22–Jan 4",
-      "doneWhen": "The practice supplier world fails on command, and a person approves a readable preview from a terminal; approvals name the approver and expire."
+      "doneWhen": "Start a local fault. Inspect every destination, change the supplier and reject the stale approval. Approve the revision in the terminal. Export a redacted record and check what the next reviewer can infer."
     },
     {
       "number": 3,
       "key": "wave-3",
-      "name": "Jobs that survive crashes and lost replies",
+      "name": "Find the missing reservation",
       "dates": "Jan 5–18",
-      "doneWhen": "An approved plan runs step by step and survives being killed at any point: in the practice world every step ends with exactly one effect, and with real apps a lost reply is reconciled with the app or left as unknown for a person, never retried blind."
+      "doneWhen": "Race two jobs and kill a worker after apply. Restart twice. Confirm H42 once in the provider history. When the price changes, pause before D42. Send missing evidence to triage."
     },
     {
       "number": 4,
       "key": "wave-4",
-      "name": "Honest undo and the v0.1 release",
+      "name": "Explain what a release leaves behind",
       "dates": "Jan 19–Feb 1",
-      "doneWhen": "Failed jobs are undone in reverse, what cannot be undone goes to a person, everything stops on one command, and v0.1 is an npm-ready package with a ten-minute demo; publishing it is a maintainer release step."
+      "doneWhen": "Stop writes after a failed line. Release confirmed holds in reverse, require a receipt and hand irreversible work to an operator. Run the suite, SDK example, guided demo and v0.1 package dry run."
     },
     {
       "number": 5,
       "key": "wave-5",
-      "name": "Guard real agents",
+      "name": "Keep the same boundary in every client",
       "dates": "Feb 2–15",
-      "doneWhen": "Claude Code, Codex or any MCP or HTTP agent works through Intent Relay: reads pass, writes wait for an approval given in a terminal or a pull request, under team rules."
+      "doneWhen": "Guard MCP and HTTP calls. Compare decisions with the SDK and CLI. Require distinct principals under policy, count zero writes on denial and inspect a redacted replay and trace."
     },
     {
       "number": 6,
       "key": "wave-6",
-      "name": "Connectors that prove they are honest",
+      "name": "Verify a connector before trusting it",
       "dates": "Feb 16–Mar 1",
-      "doneWhen": "A test kit catches connectors that lie, and the first real connectors (GitHub Issues, Slack, Stripe test mode, Postgres) pass it and publish their results."
+      "doneWhen": "Fail a dishonest adapter. Test GitHub Issues, Slack, Stripe test mode and Postgres fixtures. Ask a second operator to reconstruct each recovery limit from the regenerated catalogue."
     }
   ],
   "supersededQuests": {

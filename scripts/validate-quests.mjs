@@ -40,7 +40,7 @@ function validateQuestsData(data) {
       seenIds.add(q.id);
     }
 
-    for (const strField of ["title", "objective", "testCommand", "expectedDeliverable"]) {
+    for (const strField of ["title", "objective", "testCommand", "expectedDeliverable", "firstStep", "exclusions"]) {
       if (typeof q[strField] !== "string" || q[strField].trim().length < 5) {
         errors.push(`${prefix}: ${strField} must be a non-empty string`);
       }
@@ -86,6 +86,24 @@ function validateQuestsData(data) {
     }
   }
 
+  if (errors.length) return errors;
+  const graph = new Map(data.quests.map((q) => [q.id, q.dependsOn]));
+  const visiting = new Set();
+  const checked = new Set();
+  function visit(id) {
+    if (visiting.has(id)) return errors.push(`dependency cycle at ${id}`);
+    if (checked.has(id)) return;
+    visiting.add(id);
+    const deps = graph.get(id);
+    if (new Set(deps).size !== deps.length) errors.push(`${id}: duplicate dependency`);
+    for (const dep of deps) {
+      if (!graph.has(dep)) errors.push(`${id}: unknown dependency ${dep}`);
+      else visit(dep);
+    }
+    visiting.delete(id);
+    checked.add(id);
+  }
+  for (const id of graph.keys()) visit(id);
   return errors;
 }
 
@@ -100,12 +118,14 @@ function makeValidCatalog() {
       milestone: "W1",
       difficulty: "S",
       labels: ["quest"],
+      firstStep: "Write a failing test.",
+      exclusions: "No network.",
       objective: "Concrete scoped objective for testing validator.",
       acceptanceCriteria: ["Observable criterion passes"],
       scopePaths: ["src/example/"],
       testCommand: "npm test",
       expectedDeliverable: "Focused pull request with tests.",
-      dependsOn: ["W1-T1"],
+      dependsOn: [],
       githubIssue: `https://github.com/thepianistdirector/intent-relay/issues/${i + 100}`,
     })),
   };
@@ -119,6 +139,24 @@ function runSelfTest() {
   }
 
   const cases = [
+    {
+      name: "same-wave cycle",
+      mutate: (c) => {
+        c.quests[0].dependsOn = ["IR-Q02"];
+        c.quests[1].dependsOn = ["IR-Q01"];
+      },
+      expected: "cycle",
+    },
+    {
+      name: "missing predecessor",
+      mutate: (c) => { c.quests[0].dependsOn = ["IR-Q99"]; },
+      expected: "unknown dependency",
+    },
+    {
+      name: "duplicate predecessor",
+      mutate: (c) => { c.quests[0].dependsOn = ["IR-Q03", "IR-Q03"]; },
+      expected: "duplicate dependency",
+    },
     {
       name: "malformed dependsOn entry",
       mutate: (c) => {
