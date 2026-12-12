@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -16,6 +17,67 @@ function child(dir: string, mode: string) {
   expect(result.error).toBeUndefined();
   return result;
 }
+
+it.each(["pending", "complete"])("keeps the audit available on a conflicting outside release (%s)", phase => {
+  const dir = mkdtempSync(join(tmpdir(), "buyer-conflict-"));
+  try {
+    const order = Order.create(dir);
+    const id = order.inspect().id;
+    order.approve(order.inspect().digest);
+    order.advance(phase === "pending" ? "lost" : "none");
+    if (phase === "complete") order.advance();
+    order.close();
+    const inventory = new DatabaseSync(join(dir, "inventory.db"));
+    try {
+      inventory.exec("CREATE TABLE releases (id TEXT, event TEXT, PRIMARY KEY(id,event))");
+      inventory.prepare("INSERT INTO releases VALUES (?, 'requested'), (?, 'released')").run(id, id);
+    } finally { inventory.close(); }
+    const run = (command: string) => spawnSync(process.execPath,
+      ["dist/drill/src/transfer/cli.js", command, dir], { encoding: "utf8" });
+    const audit = run("audit");
+    expect(audit.status, audit.stderr).toBe(0);
+    expect(audit.stdout).toContain("H42 submitting");
+    expect(audit.stdout).toMatch(/operator/i);
+    expect(run("step").status).toBe(1);
+    expect(run("audit").stdout).toBe(audit.stdout);
+  } finally { rmSync(dir, { recursive: true }); }
+});
+
+it.each(["requested", "released"] as const)("recovers a killed R42 worker after %s", event => {
+  const dir = mkdtempSync(join(tmpdir(), "relay-release-kill-"));
+  try {
+    const peer = Order.create(dir);
+    try {
+      peer.approve(peer.inspect().digest);
+      peer.advance();
+      peer.simulateCut();
+      peer.approveRelease(peer.inspect().digest, ["inventory:release"]);
+      if (event === "released") peer.requestRelease(peer.inspect().digest);
+      const killed = spawnSync(process.execPath, ["--input-type=module", "-e", `
+        import { Order } from "./dist/drill/src/transfer/order.js";
+        import { Provider } from "./dist/drill/src/transfer/providers.js";
+        const order = new Order(process.argv[1]);
+        const record = Provider.prototype.record;
+        Provider.prototype.record = function (id, phase) {
+          record.call(this, id, phase);
+          if (phase === process.argv[2]) process.kill(process.pid, "SIGKILL");
+        };
+        if (process.argv[2] === "requested") order.requestRelease(order.inspect().digest);
+        else order.simulateRelease();
+      `, dir, event], { encoding: "utf8" });
+      expect(killed.signal, killed.stderr).toBe("SIGKILL");
+      expect(() => peer.inspect()).toThrow(/reconcile R42/);
+    } finally { peer.close(); }
+    for (let i = 0; i < 2; i++) {
+      const resumed = new Order(dir);
+      try {
+        expect(resumed.inspect().remedy).toBe(event);
+        expect(resumed.audit().filter(line => line.includes("R42 recovered " + event))).toHaveLength(1);
+        expect(resumed.history().drafts).toHaveLength(0);
+      } finally { resumed.close(); }
+    }
+  } finally { rmSync(dir, { recursive: true }); }
+}, 20_000);
 
 it.each(["H42", "D42"] as const)("survives a process kill after %s and two fresh workers", key => {
   const dir = mkdtempSync(join(tmpdir(), "relay-kill-"));

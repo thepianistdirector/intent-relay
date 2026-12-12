@@ -1,3 +1,4 @@
+import { releaseAction, releaseRequest, remedyText, type Remedy } from "./remedy.js";
 import { createHash, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { existsSync, unlinkSync, writeFileSync } from "node:fs";
@@ -20,10 +21,14 @@ type State = Terms & {
   // Missing on older journals, which can be looked up but never resubmitted.
   attempt?: string;
   pending: Key | null;
+  remedy?: Remedy;
+  releaseApproval?: ApprovalToken;
+  releaseAttempt?: string;
+  releaseIntent?: "requested" | "released";
   approval: { digest: string; tokens: ApprovalToken[] } | null;
 };
 type Fault = "none" | "lost" | "offline" | "before";
-export type Decision = "lookup" | "price" | "approve" | "ready" | "complete";
+export type Decision = "operator" | "lookup" | "price" | "approve" | "ready" | "complete";
 const usd = (cents: number) => "$" + (cents / 100).toFixed(2);
 
 function validateCents(value: number): void {
@@ -72,6 +77,7 @@ function preview(s: State, now: string) {
   validateJournal(s);
   const steps = actions(s);
   const digest = "sha256:" + createHash("sha256").update(canonicalizeJson({
+    ...(s.remedy ? { remedy: s.remedy, release: computeActionDigest(releaseRequest, releaseAction(s.id)) } : {}),
     revision: s.revision, actions: steps.map(a => computeActionDigest(a.contract, a.action)),
   })).digest("hex");
   const approval = s.approval;
@@ -80,9 +86,10 @@ function preview(s: State, now: string) {
     return token && verifyApproval({ ...step, approval: token, now }).valid;
   });
   const next: Key = s.confirmed.includes("H42") ? "D42" : "H42";
-  const decision: Decision = s.pending ? "lookup" : s.confirmed.includes("D42") ? "complete"
+  const decision: Decision = s.remedy ? "operator" : s.pending ? "lookup" : s.confirmed.includes("D42") ? "complete"
     : s.price > s.limit ? "price" : allowed ? "ready" : "approve";
   const instructions = {
+    operator: s.remedy ? remedyText(s.remedy) : "",
     lookup: `${s.pending} outcome unknown. Look up its receipt. Do not resend or release.`,
     price: "Price above your limit. Pause for a human decision. No further writes.",
     approve: "Current approval required. Review supplier, price and quantity before proceeding.",
@@ -100,10 +107,15 @@ function preview(s: State, now: string) {
     confirmed: [...s.confirmed], pending: s.pending, next, decision, summary, digest };
 }
 
-export type Review = ReturnType<typeof preview>;
+function reviewWithRemedy(s: State, now: string) {
+  return { ...preview(s, now), remedy: s.remedy ?? null };
+}
+
+export type Review = ReturnType<typeof reviewWithRemedy>;
 
 /** One fictional order per trusted directory. Only local human controls call approve or edit. */
 export class Order {
+  #opening = true;
   readonly #journal: DatabaseSync;
   readonly #provider: Record<Key, Provider>;
   readonly #now: () => number;
@@ -165,15 +177,21 @@ export class Order {
   }
 
   #state(): State {
-    return JSON.parse(String(this.#journal.prepare("SELECT body FROM orders WHERE id=1").get()?.body));
+    const state: State = JSON.parse(String(this.#journal.prepare("SELECT body FROM orders WHERE id=1").get()?.body));
+    if (this.#opening) {
+      this.#opening = false;
+      this.#checkRelease(state, "open");
+    }
+    return state;
   }
 
   #time() { return new Date(this.#now()).toISOString(); }
 
-  #change<T>(fn: (s: State, log: (detail: string) => void) => T): T {
+  #change<T>(fn: (s: State, log: (detail: string) => void) => T, attempt?: string): T {
     this.#journal.exec("BEGIN IMMEDIATE");
     try {
       const state = this.#state();
+      this.#checkRelease(state, "change", attempt);
       const result = fn(state, detail => {
         this.#journal.prepare("INSERT INTO events VALUES (?)").run(this.#time() + " " + detail);
       });
@@ -187,7 +205,11 @@ export class Order {
     }
   }
 
-  inspect(): Review { return preview(this.#state(), this.#time()); }
+  inspect(): Review {
+    const state = this.#state();
+    this.#checkRelease(state, "review");
+    return reviewWithRemedy(state, this.#time());
+  }
   history() { return { holds: this.#provider.H42.history(), drafts: this.#provider.D42.history() }; }
   audit() { return this.#journal.prepare("SELECT detail FROM events ORDER BY rowid").all().map(r => String(r.detail)); }
 
@@ -213,7 +235,7 @@ export class Order {
           current.pending !== expected.pending || current.confirmed.join() !== expected.confirmed.join()) {
         throw new Error("Stale edit");
       }
-      if (s.pending || s.confirmed.includes("D42")) throw new Error("Resolve the pending or completed order first");
+      if (s.remedy || s.pending || s.confirmed.includes("D42")) throw new Error("Resolve the pending or completed order first");
       if (Object.keys(patch).some(k => !["supplier", "units", "limit"].includes(k))) throw new Error("Invalid edit");
       const terms = { ...s, ...patch };
       validateTerms(terms);
@@ -233,6 +255,7 @@ export class Order {
     this.#change((s, log) => {
       validateCents(price);
       if (s.confirmed.includes("D42") || s.pending === "D42") throw new Error("Draft terms are frozen");
+      if (s.remedy) throw new Error("Resolve the incident before changing a quote");
       log(`Quote changed ${usd(s.price)} → ${usd(price)}. Prior approval void.`);
       s.price = price;
       s.revision++;
@@ -254,6 +277,106 @@ export class Order {
     });
   }
 
+  #checkRelease(state: State, mode: "open" | "review" | "change", attempt?: string): void {
+    if (state.releaseIntent && mode !== "open" && (!attempt || attempt !== state.releaseAttempt)) {
+      throw new Error("Buyer must reopen to reconcile R42");
+    }
+
+    const status = this.#provider.H42.releaseStatus(state.id);
+    if (state.remedy === "outside" || (!state.remedy && status)) {
+      // This evidence does not imply a workshop cut or a locally approved release.
+      if (mode === "change" || (mode === "review" && (state.pending || state.confirmed.join() !== "H42"))) {
+        throw new Error("Outside release. Active reservation unverified. Ask an operator to check R42.");
+      }
+      if (!state.remedy) {
+        state.remedy = "outside";
+        state.approval = null;
+        state.revision++;
+        if (mode === "open") this.#recordRecovery(state, "Outside release · " + status + ". Operator review required.");
+      }
+      return;
+    }
+
+    const previous = state.remedy === "cut" ? null : state.remedy ?? null;
+    if (status !== previous && status !== state.releaseIntent) throw new Error("Conflicting release history. Ask an operator.");
+    if (mode === "open" && state.releaseIntent) {
+      // Only the buyer reopening under the journal lock can clear an interrupted intent.
+      const applied = status === state.releaseIntent;
+      if (applied && status) state.remedy = status;
+      delete state.releaseIntent;
+      delete state.releaseAttempt;
+      delete state.releaseApproval;
+      state.revision++;
+      this.#recordRecovery(state, applied ? "R42 recovered " + status : "R42 attempt absent. Review again.");
+    }
+  }
+
+  #recordRecovery(state: State, detail: string) {
+    this.#journal.prepare("INSERT INTO events VALUES (?)").run(this.#time() + " " + detail);
+    this.#journal.prepare("UPDATE orders SET body=? WHERE id=1").run(JSON.stringify(state));
+  }
+
+  // Import a fixed, fictional prior commitment, never initiate workshop work.
+  simulateCut(): void {
+    this.#change((s, log) => {
+      if (s.remedy || s.pending || s.confirmed.join() !== "H42") throw new Error("Expected one confirmed hold");
+      s.remedy = "cut";
+      s.approval = null;
+      s.revision++;
+      log("External workshop receipt C42 · cut already accepted · irreversible. Supplier unavailable.");
+    });
+  }
+
+  approveRelease(digest: string, grantedPermissions: string[]): void {
+    this.#change((s, log) => {
+      if (s.remedy !== "cut" || s.releaseIntent || preview(s, this.#time()).digest !== digest) {
+        throw new Error("Stale release request");
+      }
+      const approvedAt = this.#time();
+      s.releaseApproval = createApproval({
+        contract: releaseRequest, action: releaseAction(s.id), grantedPermissions, approvedAt,
+        approvedBy: "local-buyer", expiresAt: new Date(Date.parse(approvedAt) + 600_000).toISOString(),
+      });
+      log("Local buyer approved inventory:release · " + digest + " until " + s.releaseApproval.expiresAt);
+    });
+  }
+
+  #verifyRelease(s: State, digest: string): void {
+    if (s.remedy !== "cut" || preview(s, this.#time()).digest !== digest) throw new Error("Stale release request");
+    if (!s.releaseApproval) throw new Error("Separate release approval required");
+    const result = verifyApproval({ contract: releaseRequest, action: releaseAction(s.id),
+      approval: s.releaseApproval, now: this.#time() });
+    if (!result.valid) throw new Error("Release approval rejected · " + result.reason);
+  }
+
+  requestRelease(digest: string): void { this.#release("requested", digest); }
+  simulateRelease(): void { this.#release("released", ""); }
+
+  #release(event: "requested" | "released", digest: string): void {
+    const attempt = randomUUID();
+    this.#change((s, log) => {
+      if (event === "requested") this.#verifyRelease(s, digest);
+      else if (s.remedy !== "requested") throw new Error("Expected a pending release request");
+      s.releaseIntent = event;
+      s.releaseAttempt = attempt;
+      log("R42 intent · " + event);
+    });
+    this.#change((s, log) => {
+      if (s.releaseIntent !== event) throw new Error("Release intent changed");
+      if (event === "requested") this.#verifyRelease(s, digest);
+      const inventory = this.#provider.H42;
+      inventory.record(s.id, event);
+      if (inventory.releaseStatus(s.id) !== event) throw new Error("Release outcome uncertain");
+      s.remedy = event;
+      delete s.releaseIntent;
+      delete s.releaseAttempt;
+      delete s.releaseApproval;
+      s.revision++;
+      log(event === "requested" ? "Local buyer requested H42 release · " + digest + " · awaiting R42"
+        : "R42 confirmed H42 release only. C42 still requires human review.");
+    }, attempt);
+  }
+
   // Commit pending intent before the provider call. A crash rolls back only
   // the second journal transaction. Another process must resolve pending first.
   advance(fault: Fault = "none", afterApply?: (key: Key) => void): Review {
@@ -262,6 +385,7 @@ export class Order {
       if (s.pending) return { key: s.pending, attempt: s.attempt, send: false };
       if (fault === "offline") throw new Error("Offline is only for a pending lookup");
       if (review.decision === "complete") return;
+      if (review.decision === "operator") throw new Error("Review the unresolved incident");
       if (review.decision !== "ready") throw new Error("Current approval required: " + review.decision);
       if (fault === "before") { log("Transport timeout before submission. No write."); return; }
       s.pending = review.next;
@@ -285,12 +409,10 @@ export class Order {
           return;
         }
         if (key === "D42") {
-          const prior = this.#provider.H42.find(s.id);
-          if (!prior || canonicalizeJson(prior) !== canonicalizeJson(receipt(s, "H42"))) {
-            throw new Error("Active reservation required");
-          }
+          this.#provider.H42.withActiveHold(receipt(s, "H42"), () => service.apply(expected));
+        } else {
+          service.apply(expected);
         }
-        service.apply(expected);
         afterApply?.(key);
         if (fault === "lost") { log(key + " reply lost. Outcome unknown."); return; }
       }
@@ -331,6 +453,12 @@ export function readReview(directory: string): Review {
   try {
     const row = db.prepare("SELECT body FROM orders WHERE id=1").get();
     if (!row) throw new Error("Order unavailable");
-    return preview(JSON.parse(String(row.body)), new Date().toISOString());
+    const state: State = JSON.parse(String(row.body));
+    validateJournal(state);
+    if (state.releaseIntent) throw new Error("Buyer must reopen to reconcile R42");
+    if (state.remedy === "outside" && (state.pending || state.confirmed.join() !== "H42")) {
+      throw new Error("Outside release conflicts with the journal. Ask an operator.");
+    }
+    return reviewWithRemedy(state, new Date().toISOString());
   } finally { db.close(); }
 }
