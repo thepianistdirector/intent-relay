@@ -92,3 +92,9 @@ node dist/terminal/src/transfer/cli.js audit workshop
 ```
 
 R42 confirms the release of the hold only. C42 still needs a human decision about cost and appeal. The audit retains the original reservation and both recovery events.
+
+## Verify the offline round trip
+
+Run `npm test -- tests/transfer/offline.test.ts` with Chrome installed, or Chromium at `/usr/bin/chromium` on Linux. The test uses the installed browser through the development package `playwright-core` (Apache-2.0). It requires no browser download or account. The same test runs in the ordinary CI suite.
+
+The browser reads the exported HTML into an offline page in memory. It checks the withheld fields, downloads a proposal and passes the saved JSON back to the buyer. Expect zero external requests and no draft until fresh approval. After retry, the provider histories must contain one hold and one draft. This test does not check whether a managed browser permits opening local files directly.

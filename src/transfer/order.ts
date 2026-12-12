@@ -41,6 +41,18 @@ export function validateTerms(terms: Terms): void {
   validateCents(terms.limit);
 }
 
+function validateJournal(s: State): void {
+  validateTerms(s);
+  validateCents(s.price);
+  const steps = ["H42", "D42"];
+  if (typeof s.id !== "string" || !s.id || !Number.isSafeInteger(s.revision) || s.revision < 1 ||
+      !Array.isArray(s.confirmed) || s.confirmed.length > steps.length ||
+      s.confirmed.some((key, index) => key !== steps[index]) ||
+      (s.pending !== null && (s.confirmed.length === steps.length || s.pending !== steps[s.confirmed.length]))) {
+    throw new Error("Invalid order journal");
+  }
+}
+
 function receipt(s: State, key: Key): Receipt {
   const line = { order: s.id, supplier: s.supplier, units: s.units, sku: "SKU-42" } as const;
   return key === "H42" ? { ...line, key } : { ...line, key, hold: "H42", price: s.price };
@@ -62,8 +74,7 @@ function actions(s: State) {
 }
 
 function preview(s: State, now: string) {
-  validateTerms(s);
-  validateCents(s.price);
+  validateJournal(s);
   const steps = actions(s);
   const digest = "sha256:" + createHash("sha256").update(canonicalizeJson({
     ...(s.remedy ? { remedy: s.remedy, release: computeActionDigest(releaseRequest, releaseAction(s.id)) } : {}),
@@ -148,12 +159,7 @@ export class Order {
       // submission can legitimately have a provider receipt ahead of the journal.
       this.#journal.exec("BEGIN IMMEDIATE");
       const state = this.#state();
-      validateTerms(state);
-      validateCents(state.price);
-      if (!state.id || !["", "H42", "H42,D42"].includes(state.confirmed.join()) ||
-          (state.pending && state.pending !== (state.confirmed.length ? "D42" : "H42"))) {
-        throw new Error("Invalid order journal");
-      }
+      validateJournal(state);
       for (const key of ["H42", "D42"] as const) {
         const records = this.#provider[key].history();
         if (records.length > 1 || records.length < Number(state.confirmed.includes(key)) ||
@@ -189,6 +195,7 @@ export class Order {
       const result = fn(state, detail => {
         this.#journal.prepare("INSERT INTO events VALUES (?)").run(this.#time() + " " + detail);
       });
+      validateJournal(state);
       this.#journal.prepare("UPDATE orders SET body=? WHERE id=1").run(JSON.stringify(state));
       this.#journal.exec("COMMIT");
       return result;
@@ -278,7 +285,7 @@ export class Order {
     const status = this.#provider.H42.releaseStatus(state.id);
     if (state.remedy === "outside" || (!state.remedy && status)) {
       // This evidence does not imply a workshop cut or a locally approved release.
-      if (mode === "change" || state.pending || state.confirmed.join() !== "H42") {
+      if (mode === "change" || (mode === "review" && (state.pending || state.confirmed.join() !== "H42"))) {
         throw new Error("Outside release. Active reservation unverified. Ask an operator to check R42.");
       }
       if (!state.remedy) {
@@ -402,12 +409,10 @@ export class Order {
           return;
         }
         if (key === "D42") {
-          const prior = this.#provider.H42.find(s.id);
-          if (!prior || this.#provider.H42.releaseStatus(s.id) || canonicalizeJson(prior) !== canonicalizeJson(receipt(s, "H42"))) {
-            throw new Error("Active reservation required");
-          }
+          this.#provider.H42.withActiveHold(receipt(s, "H42"), () => service.apply(expected));
+        } else {
+          service.apply(expected);
         }
-        service.apply(expected);
         afterApply?.(key);
         if (fault === "lost") { log(key + " reply lost. Outcome unknown."); return; }
       }
@@ -449,7 +454,11 @@ export function readReview(directory: string): Review {
     const row = db.prepare("SELECT body FROM orders WHERE id=1").get();
     if (!row) throw new Error("Order unavailable");
     const state: State = JSON.parse(String(row.body));
+    validateJournal(state);
     if (state.releaseIntent) throw new Error("Buyer must reopen to reconcile R42");
+    if (state.remedy === "outside" && (state.pending || state.confirmed.join() !== "H42")) {
+      throw new Error("Outside release conflicts with the journal. Ask an operator.");
+    }
     return reviewWithRemedy(state, new Date().toISOString());
   } finally { db.close(); }
 }

@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -16,6 +17,31 @@ function child(dir: string, mode: string) {
   expect(result.error).toBeUndefined();
   return result;
 }
+
+it.each(["pending", "complete"])("keeps the audit available on a conflicting outside release (%s)", phase => {
+  const dir = mkdtempSync(join(tmpdir(), "buyer-conflict-"));
+  try {
+    const order = Order.create(dir);
+    const id = order.inspect().id;
+    order.approve(order.inspect().digest);
+    order.advance(phase === "pending" ? "lost" : "none");
+    if (phase === "complete") order.advance();
+    order.close();
+    const inventory = new DatabaseSync(join(dir, "inventory.db"));
+    try {
+      inventory.exec("CREATE TABLE releases (id TEXT, event TEXT, PRIMARY KEY(id,event))");
+      inventory.prepare("INSERT INTO releases VALUES (?, 'requested'), (?, 'released')").run(id, id);
+    } finally { inventory.close(); }
+    const run = (command: string) => spawnSync(process.execPath,
+      ["dist/drill/src/transfer/cli.js", command, dir], { encoding: "utf8" });
+    const audit = run("audit");
+    expect(audit.status, audit.stderr).toBe(0);
+    expect(audit.stdout).toContain("H42 submitting");
+    expect(audit.stdout).toMatch(/operator/i);
+    expect(run("step").status).toBe(1);
+    expect(run("audit").stdout).toBe(audit.stdout);
+  } finally { rmSync(dir, { recursive: true }); }
+});
 
 it.each(["requested", "released"] as const)("recovers a killed R42 worker after %s", event => {
   const dir = mkdtempSync(join(tmpdir(), "relay-release-kill-"));
@@ -118,3 +144,26 @@ it.each(["H42", "D42"])("recovers a killed intent before %s apply only after fre
     done.close();
   } finally { rmSync(dir, { recursive: true }); }
 }, 20_000);
+
+it("binds each submission and receipt to this order in the drill", () => {
+  const root = mkdtempSync(join(tmpdir(), "relay-drill-"));
+  function complete() {
+    const order = Order.create(mkdtempSync(join(root, "buyer-")));
+    try {
+      order.approve(order.inspect().digest);
+      order.advance();
+      order.advance("lost");
+      order.advance();
+      return { review: order.inspect(), history: order.history(), audit: order.audit() };
+    } finally { order.close(); }
+  }
+  try {
+    const a = complete();
+    const b = complete();
+    const check = (audit: string[]) => checkDrill(a.review, a.history, audit, "D42");
+    expect(check(a.audit)).toEqual([]);
+    expect(check(b.audit)).toContain("submission digest");
+    expect(check(a.audit.map(line => line.replace("North · 10 units", "West · 12 units"))))
+      .toContain("confirmation details");
+  } finally { rmSync(root, { recursive: true }); }
+});
