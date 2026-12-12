@@ -91,3 +91,20 @@ it('checks external contributors separately from registered model authors', () =
   expect(() => preflight([...args.slice(0, 3), neon + '-medium@high'], read())).toThrow();
   expect(() => preflight([...args.slice(0, 3), neon + '-medium@medium'], read())).toThrow();
 });
+
+it('F3 preserves an owner preflight across matching CI notifications without skipping a later block', () => {
+  const follow = { ...status, target_url: url.replace('/15','/16') };
+  const notification = { ...run, id:16, event:'workflow_run', display_title:'review-bound 51 16', actor:{id:99} };
+  const evaluate = (history: object[], change = {}) => preflight(args, read({
+    ['commits/' + merge + '/statuses?per_page=100']: history,
+    'actions/runs/16': {...notification, ...change}
+  }));
+  expect(evaluate([follow,status])).toBe(head);
+  expect(() => evaluate([follow])).toThrow();
+  expect(() => evaluate([follow,{...status,description:'Evidence withdrawn'},status])).toThrow();
+  for (const change of [{head_sha:head}, {workflow_id:18}, {id:17}, {conclusion:'success'},
+    {event:'push'}, {event:'issue_comment'}, {repository:{full_name:'wrong/project'}}]) {
+    expect(() => evaluate([follow,status], change)).toThrow();
+  }
+  expect(() => evaluate([{...follow,creator:{login:'other'}},status])).toThrow();
+});

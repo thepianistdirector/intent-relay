@@ -20,8 +20,18 @@ const history = ['1', '2', '3'].map(value => value.repeat(40));
 const fixture = createRequire(import.meta.url);
 const built = (model: string, effort = 'high') => `Built-by: ${model}\nBuilt-by-effort: ${effort}`;
 
+// This workflow assigns consecutive run numbers, including to cancelled events.
+function delivery(comment: number, sequence: number, action = 'created', pr = 1) {
+  return {
+    path: '.github/workflows/review-bound.yml', repository: {full_name:'fixture/fixture'},
+    event: 'issue_comment', actor: {id:42}, run_number: sequence,
+    display_title: 'review-bound ' + pr + ' ' + comment + (action === 'created' ? '' : ' ' + action)
+  };
+}
+
 // Run the actual inline reader against synthetic events. All GitHub calls stay in memory.
 async function check(body: string, reviewers: string[], overrides = {}, basePolicy = policy, options: {
+  deliveries?: ReturnType<typeof delivery>[]; historyError?: boolean; missingMarker?: number;
   staleMerge?: boolean; duplicateKey?: number; commitMessage?: string; withdrawn?: boolean; viaApp?: number; external?: boolean; wrongTree?: boolean; fakeCommit?: boolean; apiRun?: Record<string, unknown>;
   raw?: Record<number, string>; untrusted?: number; run?: boolean; changed?: boolean;
   description?: RegExp; target?: string; unrelated?: boolean; staleHistory?: boolean;
@@ -46,6 +56,9 @@ async function check(body: string, reviewers: string[], overrides = {}, basePoli
       updated_at: options.edited === id ? '2026-12-11T12:00:00Z' : '2026-12-11T11:00:00Z', user: id === options.untrusted ? { ...user, id: 99 } : user, body: '<!-- review-bound v1 -->\n```json\n' + (options.raw?.[id] ?? (options.duplicateKey === id
         ? '{"verdict":"REVOKED",' + JSON.stringify(record).slice(1) : JSON.stringify(record))) + '\n```' };
   });
+  if (options.missingMarker !== undefined) comments[options.missingMarker]!.body = 'Withdrawn';
+  const deliveries = options.deliveries ?? comments.map(c => delivery(c.id, c.id));
+  const listWorkflowRuns = () => {};
   const statuses: unknown[] = [];
   const repos = {
     getCommit({ref}: {ref:string}) {
@@ -105,13 +118,19 @@ async function check(body: string, reviewers: string[], overrides = {}, basePoli
         workflow_run: { event: 'pull_request', head_sha: options.unrelated ? base : head },
         issue: { number: 1, pull_request: {} }, sender: user,
         action: options.withdrawn ? 'deleted' : 'created', comment: comments.at(-1) } },
-    github: { rest: { repos, pulls, issues, actions: {
+    github: { rest: { repos, pulls, issues, actions: { listWorkflowRuns,
       getWorkflow: () => ({data: {id: 9, path: '.github/workflows/ci.yml', state: 'active'}}),
       getWorkflowRun: () => ({ data: { id: 123, workflow_id: 9, repository: { full_name: 'fixture/fixture' }, path: '.github/workflows/ci.yml', head_sha: head,
         event: 'pull_request', status: 'completed', conclusion: options.verifiedRun ? 'success' : 'failure',
-        head_repository: { full_name: 'fixture/fixture' }, pull_requests: [{ number: 1, head: { sha: head } }], ...options.apiRun } })
-    } }, paginate: (endpoint: unknown) =>
-      endpoint === pulls.list ? (options.duplicate ? [pr, { ...pr, number: 2 }] : [pr]) : comments }
+        head_repository: { full_name: 'fixture/fixture' }, pull_requests: [{ number: 1, head: { sha: head }, base: { ref: pr.base.ref, sha: targetTip } }], ...options.apiRun } })
+    } }, paginate: (endpoint: unknown, query: Record<string, unknown>) => {
+      if (endpoint === listWorkflowRuns) {
+        if (options.historyError) throw Error('History unavailable');
+        if (query.workflow_id !== 'review-bound.yml' || query.event !== 'issue_comment') throw Error('Wrong history');
+        return deliveries;
+      }
+      return endpoint === pulls.list ? (options.duplicate ? [pr, { ...pr, number: 2 }] : [pr]) : comments;
+    } }
   });
   if (options.staleMerge || options.state === 'closed' || options.unrelated || options.closedAfter) {
     expect(statuses).toHaveLength(0);
@@ -539,4 +558,66 @@ it('limits the trusted checkout to the reader and permits status writes only', (
   expect(workflow.match(/[a-z-]+: write/g)).toEqual(['statuses: write']);
   expect(workflow).toContain('github.event.comment.user.id == github.event.repository.owner.id');
   expect(workflow).toContain('persist-credentials: false');
+});
+
+it('F1 rejects correction CI from a different or unverifiable target on the same head', async () => {
+  const records = correction();
+  for (let i = 0; i < 6; i++) records[i]!.review_id = String(i+1).repeat(64);
+  Object.assign(records[6]!, {kind:'builder_correction', mode:'neon-quota-outage',
+    quota_evidence_sha256:'7'.repeat(64), target_sha:base, reviewed_parent:history[2],
+    checks:'npm test', check_run_id:123});
+  for (const row of Object.values(records)) row.target_sha = base;
+  const roles = [opus, astra, opus, astra, opus, astra, astra];
+  const assess = (target: object) => check(built(astra), roles, {}, archived(true), {
+    target:'topic', verifiedRun:true, records, apiRun:{
+      pull_requests:[{number:1, head:{sha:head}, base:target}, {number:2, head:{sha:head}, base:{sha:base,ref:'topic'}}]
+    }
+  });
+  expect(await assess({sha:base,ref:'topic'})).toBe('success');
+  for (const target of [{sha:trusted,ref:'topic'}, {sha:base,ref:'other'}, {ref:'topic'}, {}]) {
+    expect(await assess(target)).toBe('failure');
+  }
+});
+
+it.each(['deleted','edited'])('F2 blocks replay after an objection is %s', async action => {
+  const deliveries = [delivery(3,4,action), delivery(3,3), delivery(2,2), delivery(1,1)];
+  const objection = {2:{verdict:'CHANGES'}};
+  expect(await check(built(astra), [opus, neon, opus], {}, policy, {records:objection})).toBe('failure');
+  const result = action === 'deleted'
+    ? await check(built(astra), [opus,neon], {}, policy, {run:true, deliveries})
+    : await check(built(astra), [opus,neon,opus], {}, policy, {run:true, deliveries, missingMarker:2});
+  expect(result).toBe('failure');
+  // A single fresh vote cannot borrow the older vote. A fresh independent pair can pass.
+  deliveries.unshift(delivery(4,5));
+  expect(await check(built(astra), [opus,neon,opus,opus], {}, policy, {
+    missingMarker:2, deliveries
+  })).toBe('failure');
+  deliveries.unshift(delivery(5,6));
+  expect(await check(built(astra), [opus,neon,opus,opus,neon], {}, policy, {
+    missingMarker:2, deliveries
+  })).toBe('success');
+});
+
+it('F2 refuses incomplete history and invalidated grouped evidence on a later CI event', async () => {
+  const records = outageRecords();
+  const original = [delivery(3,3),delivery(2,2),delivery(1,1)];
+  const evaluate = (deliveries: ReturnType<typeof delivery>[], historyError = false) =>
+    check(built(astra), groupRoles, {}, archived(), {records, run:true, deliveries, historyError});
+  expect(await evaluate([delivery(4,4,'deleted',2), ...original])).toBe('success');
+  expect(await evaluate([delivery(4,4,'deleted'), ...original])).toBe('failure');
+  expect(await evaluate(original.slice(0,2))).toBe('failure');
+  expect(await evaluate(original, true)).toBe('failure');
+  expect(workflow.split('\n').find(line => line.startsWith('run-name:'))).toContain('github.event.action');
+});
+
+it('F2 rejects untrusted creation runs and treats edits to older records as later events', async () => {
+  const runs = [delivery(2,2), delivery(1,1)];
+  for (const change of [{actor:{id:9}}, {path:'.github/workflows/ci.yml'},
+    {repository:{full_name:'other/project'}}, {event:'workflow_run'}, {run_number:0}]) {
+    const deliveries = [runs[0]!, {...runs[1]!, ...change}];
+    expect(await check(built(astra), [opus,neon], {}, policy, {run:true,deliveries})).toBe('failure');
+  }
+  const deliveries = [delivery(1,4,'edited'), delivery(3,3), ...runs];
+  expect(await check(built(astra), [opus,opus,neon], {}, policy,
+    {run:true,deliveries,missingMarker:0})).toBe('failure');
 });
