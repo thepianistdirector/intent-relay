@@ -46,9 +46,18 @@ for (const jsonRel of ["project-plan.json", "task-contracts.json", ".github/revi
     const parsed = JSON.parse(readFileSync(full, "utf8"));
     if (jsonRel === ".github/review-models.json") {
       const models = parsed.models ?? {};
-      for (const requiredModel of ["claude-opus-5-5", "gpt-6.2-astra", "gemini-4-neon"]) {
+      const currentOpenAI = "gpt-6.3-astra";
+      for (const requiredModel of ["claude-opus-5-5", currentOpenAI, "gemini-4-neon"]) {
         if (!models[requiredModel]) {
           errors.push(`.github/review-models.json missing model: ${requiredModel}`);
+        }
+      }
+      for (const [id, entry] of Object.entries(models)) {
+        if (id === currentOpenAI && (entry?.family !== "openai" || Object.keys(entry).length !== 1)) {
+          errors.push(`${id} must declare only the openai family in the v1 map`);
+        }
+        if (id !== currentOpenAI && (entry?.family === "openai" || /^gpt(?:-|$)/i.test(id))) {
+          errors.push(`Unsupported OpenAI model ID: ${id}`);
         }
       }
     }
