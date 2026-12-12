@@ -49,3 +49,18 @@ it("identifies a malformed file and field, invalid JSON and duplicate IDs", () =
     rmSync(dir, { force: true, recursive: true });
   }
 });
+
+it("rejects a rollback disguised by a false operation classification", () => {
+  expect(() => parseScenario({ ...sample, failure: { ...sample.failure, kind: "partial_failure" },
+    steps: [{ ...sample.steps[0], operation: "supplier.dispatch_email", state: "rolled_back" }],
+  })).toThrow(/reversibility/);
+});
+
+it("requires an explicit retry prohibition for ambiguous writes", () => {
+  expect(() => parseScenario({ ...sample, forbidden: ["compensate"] })).toThrow(/forbidden/);
+});
+
+it("never treats a pre-send timeout as an ambiguous submission", () => {
+  expect(() => parseScenario({ ...sample, failure: { ...sample.failure, kind: "timeout_before_send" } }))
+    .toThrow(/timeout_before_send/);
+});

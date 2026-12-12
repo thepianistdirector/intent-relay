@@ -4,6 +4,8 @@ import {
   validateOperationContract, type OperationContract, type ReversibilityClass,
 } from "../contracts/index.js";
 
+import { SUPPLIER_ORDER_CONTRACTS } from "../examples/supplier-order-contracts.js";
+
 const actions = ["reconcile", "retry", "retry_same_key", "retry_batch", "compensate",
   "human_review", "preview_again", "continue", "stop"] as const;
 const states = ["pending", "committed", "ambiguous", "failed", "compensated", "rolled_back"] as const;
@@ -54,7 +56,7 @@ function list(value: unknown, path: string, allowEmpty = false): unknown[] {
   return value;
 }
 
-export function parseScenario(value: unknown): Scenario {
+export function parseScenario(value: unknown, contracts: readonly OperationContract[] = SUPPLIER_ORDER_CONTRACTS): Scenario {
   const input = object(value, "scenario", ["id", "title", "steps", "failure", "known", "unknown", "safe", "forbidden"]);
   const ids = new Set<string>();
   const steps = list(input.steps, "steps").map((entry, i): ScenarioStep => {
@@ -69,7 +71,11 @@ export function parseScenario(value: unknown): Scenario {
     if (reversibility === "irreversible" && (state === "compensated" || state === "rolled_back")) {
       throw new Error("irreversible_rollback at " + path + ".state");
     }
-    return { id, state, reversibility, operation: text(row.operation, path + ".operation"),
+    const operation = text(row.operation, path + ".operation");
+    if (contracts.some(c => c.id === operation && c.reversibility !== reversibility)) {
+      throw new Error(path + ".reversibility: conflicts with the operation contract");
+    }
+    return { id, state, reversibility, operation,
       target: text(row.target, path + ".target") };
   });
   const failure = object(input.failure, "failure", ["step", "kind"]);
@@ -81,10 +87,14 @@ export function parseScenario(value: unknown): Scenario {
   const unknown = list(input.unknown, "unknown", true).map((v, i) => text(v, `unknown[${i}]`));
   const safe = list(input.safe, "safe").map((v, i) => choose(v, `safe[${i}]`, actions));
   const forbidden = list(input.forbidden, "forbidden").map((v, i) => choose(v, `forbidden[${i}]`, actions));
+  if (kind === "timeout_before_send" && failed.state !== "pending" && failed.state !== "failed") {
+    throw new Error("timeout_before_send requires an unsent step");
+  }
   if (kind === "timeout_after_send" && failed.state !== "ambiguous") {
     throw new Error("timeout_after_send requires ambiguous step state");
   }
   if (steps.some(s => s.state === "ambiguous")) {
+    if (!forbidden.includes("retry")) throw new Error("forbidden: exclude blind retry while ambiguous");
     if (!unknown.length) throw new Error("unknown: describe the unresolved effect");
     if (safe.some(a => a !== "reconcile" && a !== "human_review" && a !== "stop")) {
       throw new Error("unsafe_retry at safe: resolve ambiguous effects first");
@@ -98,13 +108,14 @@ export function parseScenario(value: unknown): Scenario {
     known, unknown, safe, forbidden };
 }
 
-export function loadScenarios(dir: string, report?: (file: string, error?: string) => void): Scenario[] {
+export function loadScenarios(dir: string, report?: (file: string, error?: string) => void,
+    contracts: readonly OperationContract[] = SUPPLIER_ORDER_CONTRACTS): Scenario[] {
   const scenarios: Scenario[] = [];
   const errors: string[] = [];
   for (const name of readdirSync(dir).filter(n => n.endsWith(".json")).sort()) {
     const file = join(dir, name);
     try {
-      const scenario = parseScenario(JSON.parse(readFileSync(file, "utf8")));
+      const scenario = parseScenario(JSON.parse(readFileSync(file, "utf8")), contracts);
       if (scenarios.some(s => s.id === scenario.id)) throw new Error("duplicate scenario id");
       scenarios.push(scenario);
     } catch (error) {
