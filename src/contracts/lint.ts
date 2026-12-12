@@ -15,6 +15,7 @@ const minimum = new Map([
   ["reservation.hold_units", "inventory:reserve"],
   ["order.create_draft", "orders:draft:write"],
   ["supplier.dispatch_email", "supplier:notify:send"],
+  ["notification.post_slack", "slack:notify:send"],
 ]);
 
 /** Static guidance for authors. Runtime validation and provider checks remain necessary. */
@@ -28,7 +29,7 @@ export function lintContract(contract: OperationContract): Finding[] {
     grant.includes("*") || /(^|[:./])(admin|all|root|owner)($|[:./])/i.test(grant) ||
     (scope !== undefined && grant !== scope));
   if (broad.length) {
-    error("broad_permission", "requiredPermissions grants access beyond this operation.",
+    error("broad_permission", `requiredPermissions includes excessive grants: ${broad.join(", ")}.`,
       scope ? `Request only ${scope}.` : "Replace wildcard or administrator grants with the specific resource and action.");
   }
   if (!contract.phases.commit.supported) return findings;
@@ -41,8 +42,10 @@ export function lintContract(contract: OperationContract): Finding[] {
     error("missing_reconcile", "phases.reconcile leaves a lost write reply unresolved.",
       "Document a supported lookup or name the manual check an operator must perform before retrying.");
   }
-  if (contract.reversibility === "irreversible" &&
-      !/\b(human|person|operator|manual|manually|escalate|review)\b/i.test(contract.recoveryGuidance)) {
+  const guidance = contract.recoveryGuidance;
+  const directsReview = /\b(ask|require|pause for|escalate to|contact|notify|seek|request|await)\b[^.!?\n]{0,45}\b(human|person|operator|manual review)\b/i;
+  const skipsReview = /\b(no|without|skip|avoid|never|not|don't)\b[^.!?\n]{0,45}\b(human|operator|manual|review)\b|\breview (?:is )?(?:unnecessary|optional|not required)\b/i;
+  if (contract.reversibility === "irreversible" && (!directsReview.test(guidance) || skipsReview.test(guidance))) {
     error("missing_recovery", "recoveryGuidance lacks a human recovery instruction.",
       "Name the operator, the record to inspect and how to handle an irreversible effect.");
   }

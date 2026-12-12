@@ -29,3 +29,15 @@ it.each(cases)("explains %s with a field and fix", (id, field, contract) => {
 it("accepts narrow grants, read-only lookups and documented manual review", () => {
   for (const contract of SUPPLIER_ORDER_CONTRACTS) expect(lintContract(contract)).toEqual([]);
 });
+
+it.each(["No manual review needed. Resend automatically.", "Retry immediately without human review",
+  "Do not ask an operator to check the receipt."])("rejects negated guidance %s", recoveryGuidance => {
+  expect(lintContract({ ...email, recoveryGuidance }).some(f => f.rule === "missing_recovery")).toBe(true);
+});
+
+it("names the unrelated scope in a notification grant", () => {
+  const notification = { ...email, id: "notification.post_slack", requiredPermissions: ["slack:notify:send"] };
+  expect(lintContract(notification)).toEqual([]);
+  const widened = { ...notification, requiredPermissions: [...notification.requiredPermissions, "orders:draft:write"] };
+  expect(lintContract(widened).find(f => f.rule === "broad_permission")?.message).toContain("orders:draft:write");
+});
