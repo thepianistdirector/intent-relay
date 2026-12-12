@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { expect, it } from "vitest";
-import { loadScenarios, parseScenario } from "../../src/scenarios/index.js";
+import { loadExampleContracts, loadScenarios, parseScenario } from "../../src/scenarios/index.js";
 
 const sample = {
   id: "hold", title: "Lost hold receipt",
@@ -13,8 +13,9 @@ const sample = {
   safe: ["reconcile"], forbidden: ["retry"],
 };
 
-it("loads the supplied files and accepts a reconcile-only decision", () => {
-  expect(loadScenarios("scenarios").length).toBeGreaterThan(0);
+it("loads the supplied files and accepts a reconcile-only decision", async () => {
+  const contracts = await loadExampleContracts();
+  expect(loadScenarios("scenarios", undefined, contracts).length).toBeGreaterThan(0);
   expect(parseScenario(sample)).toEqual(sample);
 });
 
@@ -73,5 +74,24 @@ it.each(["notification.post_slack", "unknown.operation"])("requires a registered
     writeFileSync(join(dir, "example.json"), JSON.stringify(input));
     expect(() => parseScenario(input)).toThrow(/operation/);
     expect(() => loadScenarios(dir)).toThrow(/operation/);
+  } finally { rmSync(dir, { recursive: true }); }
+});
+
+it("accepts a registered irreversible notification but rejects a false rollback", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "relay-extra-"));
+  const examples = await loadExampleContracts();
+  const email = examples.find(contract => contract.id === "supplier.dispatch_email")!;
+  const notice = { ...email, id: "notification.example" };
+  const registry = [...examples, notice];
+  const input = { ...sample, safe: ["human_review"],
+    steps: [{ ...sample.steps[0], operation: notice.id, reversibility: notice.reversibility }] };
+  const file = join(dir, "notice.json");
+  try {
+    writeFileSync(file, JSON.stringify(input));
+    expect(() => loadScenarios(dir)).toThrow(/unregistered/);
+    expect(loadScenarios(dir, undefined, registry)).toEqual([input]);
+    writeFileSync(file, JSON.stringify({ ...input, failure: { ...input.failure, kind: "partial_failure" },
+      steps: [{ ...input.steps[0], reversibility: "reversible", state: "rolled_back" }] }));
+    expect(() => loadScenarios(dir, undefined, registry)).toThrow(/reversibility/);
   } finally { rmSync(dir, { recursive: true }); }
 });

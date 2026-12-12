@@ -151,3 +151,25 @@ export function checkExamples(exports: Record<string, unknown>): void {
   }
   if (!count) throw new Error("no contracts exported");
 }
+
+/** Discover the same examples in source tests and the compiled catalogue command. */
+export async function loadExampleContracts(report?: (file: string, error?: string) => void) {
+  const files = readdirSync("src/examples", { recursive: true, encoding: "utf8" }).filter(f => f.endsWith(".ts")).sort();
+  const contracts: OperationContract[] = [];
+  const errors: string[] = [];
+  for (const file of files) {
+    try {
+      const path = import.meta.url.endsWith(".ts") ? file : file.replace(/\.ts$/, ".js");
+      const examples = await import(new URL("../examples/" + path, import.meta.url).href);
+      checkExamples(examples);
+      contracts.push(...Object.values(examples).flat() as OperationContract[]);
+      report?.(file);
+    } catch (error) {
+      report?.(file, String(error));
+      errors.push(file + ": " + String(error));
+    }
+  }
+  if (errors.length) throw new Error(errors.join("\n"));
+  if (!contracts.length) throw new Error("No examples found");
+  return contracts;
+}
