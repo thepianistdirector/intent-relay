@@ -80,7 +80,9 @@ node dist/terminal/src/transfer/cli.js export workshop pending-review status
 node dist/terminal/src/transfer/cli.js ask-file pending-review "Was the order undone?"
 ```
 
-The original order approval cannot release inventory. Review the cut and separately approve the irreversible request for ten minutes. After an interruption reopen the workspace to reconcile R42 before deciding what remains.
+The original order approval cannot release inventory. Review the cut and separately approve the irreversible request for ten minutes. After an interruption reopen the workspace to reconcile R42 before deciding what remains. A buyer who already has the order open must wait for that check before exporting another copy.
+
+If the inventory fixture reports release activity outside the order, stop. Ask an operator to check R42. An outside release alone provides no evidence of a workshop cut. The read-only clients show the last journal snapshot. Only a buyer reopening the workspace compares it with the inventory fixture.
 
 The workshop has already accepted cut C42. The missing supplier has yet to confirm the release of H42. Keep the draft stopped. To simulate an independent receipt from the inventory fixture, run the next two commands.
 

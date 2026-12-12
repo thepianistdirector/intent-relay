@@ -95,7 +95,8 @@ export function offlinePage(packet: Packet): string {
     approve: "Review the proposed order", ready: "Check the buyer’s decision", complete: "The draft is confirmed",
   }[decision];
   function row(key: "H42" | "D42", name: string) {
-    const status = key === "H42" && remedy === "released" ? "Released" :
+    const status = key === "H42" && remedy === "outside" ? "Check R42" :
+      key === "H42" && remedy === "released" ? "Released" :
       uncertain === key ? "Unknown" : confirmed.includes(key) ? "Confirmed" : "Not started";
     return `<div class="line"><span><code>${key}</code>${name}</span><strong>${status}</strong></div>`;
   }
@@ -109,7 +110,7 @@ export function offlinePage(packet: Packet): string {
 <p>${terms ? escape(terms.supplier) + " · " + terms.units + " units of SKU-42 · USD" : "The buyer shared status only. Supplier and price are private."}</p></div>
 <div class="grid"><section><h2>Commitment journal</h2>
 ${row("H42", "Inventory hold")}${row("D42", "Supplier draft")}
-${remedy ? '<div class="line"><span><code>C42</code>Workshop cut</span><strong>Irreversible</strong></div>' : ""}
+${remedy && remedy !== "outside" ? '<div class="line"><span><code>C42</code>Workshop cut</span><strong>Irreversible</strong></div>' : ""}
 <p class="notice">${escape(response.text)}</p>
 <details><summary>Why avoid another submission?</summary><p>${escape(advise(data, "retry again").text)}</p></details>
 </section><aside><h2>${terms ? "Buyer limits" : "Next step"}</h2>

@@ -1,3 +1,4 @@
+import { Provider } from "../../src/transfer/providers.js";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -31,4 +32,18 @@ it("renders only selected terms and never offers a price edit on an uncertain re
     expect(incident).not.toContain("<form");
     expect(incident).toContain("C42 remains irreversible");
   } finally { order.close(); rmSync(dir, { recursive: true }); }
+});
+
+it("shows an outside release as an intervention without inventing workshop work", () => {
+  const dir = mkdtempSync(join(tmpdir(), "offline-outside-"));
+  const buyer = Order.create(dir);
+  const inventory = new Provider(dir, "H42");
+  try {
+    buyer.approve(buyer.inspect().digest);
+    buyer.advance();
+    inventory.record(buyer.inspect().id, "requested");
+    const page = offlinePage(prepare(buyer.inspect(), "terms"));
+    expect(page).toMatch(/Outside release/);
+    expect(page).not.toMatch(/C42|Workshop cut|<form/);
+  } finally { inventory.close(); buyer.close(); rmSync(dir, { recursive: true }); }
 });
