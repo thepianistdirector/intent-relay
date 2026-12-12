@@ -67,20 +67,32 @@ function preflight(args, read) {
     plan.reviewers.every((role, index) => role === roles[index + 1]), 'Missing current owner plan');
 
   // A plan confirms delivery but must leave the single review gate blocked.
-  const status = get('commits/' + pr.merge_commit_sha + '/statuses?per_page=100')
-    .find(item => item.context === 'review-bound');
+  // CI may repeat the unchanged failure receipt. Walk only the contiguous
+  // matching statuses, newest first. An intervening block ends the search.
   const prefix = 'https://github.com/' + repo + '/actions/runs/';
-  const id = status?.target_url?.slice(prefix.length);
-  requireCheck(status?.creator?.login === 'github-actions[bot]' &&
-    status.target_url === prefix + id && /^[1-9]\d*$/.test(id) &&
-    status.state === 'failure' && status.description ===
-      'PREFLIGHT receipt ' + comment + '. Need two independent cross-family approvals on this head',
-    'No usable review-bound status for this plan');
-  const run = get('actions/runs/' + id);
-  requireCheck(run.id === Number(id) && run.repository?.full_name === repo && run.workflow_id === consumer.id &&
-    run.path === workflow && run.head_sha === tip && run.event === 'issue_comment' &&
-    run.display_title === 'review-bound ' + number + ' ' + comment && run.actor?.id === owner &&
-    run.status === 'completed' && run.conclusion === status.state, 'No verified default-branch consumer run');
+  const statuses = () => get('commits/' + pr.merge_commit_sha + '/statuses?per_page=100')
+    .filter(item => item.context === 'review-bound');
+  const history = statuses();
+  let original = false;
+  for (const status of history) {
+    const id = status.target_url?.slice(prefix.length);
+    requireCheck(status.creator?.login === 'github-actions[bot]' &&
+      status.target_url === prefix + id && /^[1-9]\d*$/.test(id) &&
+      status.state === 'failure' && status.description ===
+        'PREFLIGHT receipt ' + comment + '. Need two independent cross-family approvals on this head',
+      'No usable review-bound status for this plan');
+    const run = get('actions/runs/' + id);
+    requireCheck(run.id === Number(id) && run.repository?.full_name === repo &&
+      run.workflow_id === consumer.id && run.path === workflow && run.head_sha === tip &&
+      run.status === 'completed' && run.conclusion === status.state, 'Unverified consumer run');
+    if (run.event === 'workflow_run') continue;
+    requireCheck(run.event === 'issue_comment' && run.actor?.id === owner &&
+      run.display_title === 'review-bound ' + number + ' ' + comment, 'Wrong owner receipt');
+    original = true;
+    break;
+  }
+  requireCheck(original && JSON.stringify(statuses()[0]) === JSON.stringify(history[0]),
+    'Missing or superseded owner receipt');
   const current = get('pulls/' + number);
   requireCheck(JSON.stringify(receipt) === JSON.stringify(latest()) && liveTarget() === target &&
     current.merge_commit_sha === pr.merge_commit_sha && current.head.sha === pr.head.sha && current.body === pr.body && current.state === 'open' &&

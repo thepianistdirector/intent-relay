@@ -13,11 +13,13 @@ The repository owner verifies the original reports, actual authorship, effort an
 node .github/review-preflight.cjs 41 gpt-6.3-astra@high claude-opus-5-5@high gemini-4-neon@high
 ```
 
-The command uses existing GitHub CLI access and GET requests. It checks the deployed files, active workflow, owner access, latest plan, independent families, open PR, integration parents, current status producer and matching owner-triggered run. Stop on failure or a changed revision. It never starts a review. For an unmarked non-owner contribution use `external` as the author and omit author effort. Only ordinary review is available to external contributors.
+The command uses existing GitHub CLI access and GET requests. It checks the deployed files, active workflow, owner access, latest plan, independent families, open PR, integration parents, current status producer and matching owner-triggered run. Stop on failure or a changed revision. A later CI notification may repeat the same blocked receipt. The command follows only consecutive matching statuses from the deployed reader back to the original owner run. An intervening block, missing original or unverified run stops the check. It never starts a review. For an unmarked non-owner contribution use `external` as the author and omit author effort. Only ordinary review is available to external contributors.
 
 ## Owner comments
 
 Start a PR conversation comment with `<!-- review-bound v1 -->` followed by one fenced `json` object. Use JSON.stringify with optional indentation. Use original account comments only. Keep the record immutable. Write objections as new records with the actual reviewer and verdict. Edits, deletions, duplicate keys, malformed records or missing evidence can block verification. Never remove objections.
+
+The reader checks original comment IDs against this workflow's GitHub run history. A removed comment may no longer reveal whether it contained evidence. For that reason, editing or deleting an owner comment on the PR invalidates earlier records on that PR, including when a later CI notification rechecks them. Add a new comment instead. Only fresh independent records can qualify after a withdrawal. Missing original run history blocks verification.
 
 | Common fields | Required value |
 | --- | --- |
@@ -37,7 +39,7 @@ The repository [archive](../.github/grouped-reviews.json) is separate from the [
 Use separate original owner records for Opus technical evidence and Astra supplementary evidence in that order. Set each `review_id` to its corresponding source digest. The final owner record uses the common fields for the current revision, round 3, `mode` = `neon-quota-outage`, `evidence_sha256` and `quota_evidence_sha256`. Omit reviewer fields. Supply full digests. An intervening or later withdrawal invalidates the sequence.
 
 * **Unchanged candidate.** Opus must have approved the pinned head and Astra must have reported `CLEAR`. Both records need the same current body digest and `evidence_sha256`, with empty findings. Use `kind` = `grouped_review`, `verdict` = `RECORDED` and numeric comment IDs `technical` and `supplementary`. The supplemental result never votes.
-* **Corrected candidate.** Use `kind` = `builder_correction`, `verdict` = `BUILDER_FIXED`, `reviewed_parent`, `checks`, `check_run_id`, `rounds` and `fixes`. Despite its field name, `check_run_id` is the Actions workflow run ID. The active repository CI workflow must have completed successfully for this PR and corrected head in the same repository. The commit must have exactly one parent, the pinned reviewed revision, with a different tree.
+* **Corrected candidate.** Use `kind` = `builder_correction`, `verdict` = `BUILDER_FIXED`, `reviewed_parent`, `checks`, `check_run_id`, `rounds` and `fixes`. Despite its field name, `check_run_id` is the Actions workflow run ID. The active repository CI workflow must have completed successfully for this PR and corrected head in the same repository. The same run entry must identify the current target branch and its live tip. A matching merge base alone is insufficient. The commit must have exactly one parent, the pinned reviewed revision, with a different tree.
 
 Each of the three ordered rounds contains `round`, `head_sha`, `base_sha`, `technical` and `supplementary`. The last two are IDs of actual owner comments on this PR. Both records in each round must agree on the historical description digest. Preserve Opus outcomes (`CHANGES`, `NEEDS_EVIDENCE`, `APPROVE`) and Astra outcomes (`FINDINGS`, `CLEAR`). Unverified results block this path. The final technical result must be `APPROVE` on the reviewed parent. Use unique round-qualified finding IDs.
 

@@ -109,6 +109,45 @@ function ownerRecords(comments, owner) {
   return new Map([...result].sort(([left], [right]) => left - right));
 }
 
+// Comment bodies can disappear. This workflow's issue_comment run numbers
+// survive edits, deletion and regeneration of a test merge. Only the numeric
+// event metadata in the trusted workflow title is used. A retry of an old run
+// keeps its original number, so it cannot make an old vote fresh.
+async function currentRecords(github, repo, number, owner) {
+  const comments = await github.paginate(github.rest.issues.listComments,
+    { ...repo, issue_number: number, per_page: 100 });
+  const records = ownerRecords(comments, owner);
+  if (!records.size) return records;
+  const events = await github.paginate(github.rest.actions.listWorkflowRuns, {
+    ...repo, workflow_id: 'review-bound.yml', event: 'issue_comment', per_page: 100
+  });
+  const created = new Map();
+  let withdrawn = 0;
+  const prefix = 'review-bound ' + number + ' ';
+  for (const event of events) {
+    if (!event.display_title?.startsWith(prefix)) continue;
+    const match = /^([1-9]\d*)(?: (edited|deleted))?$/.exec(event.display_title.slice(prefix.length));
+    if (!match || event.repository?.full_name !== repo.owner + '/' + repo.repo ||
+        event.path !== '.github/workflows/review-bound.yml' || event.event !== 'issue_comment' ||
+        !Number.isSafeInteger(event.run_number) || event.run_number <= 0 ||
+        !Number.isSafeInteger(Number(match[1]))) throw new Error('Unverified comment history');
+    const id = Number(match[1]);
+    if (match[2]) {
+      // The workflow marks only changes to owner comments. A moderator may
+      // perform the deletion. Even a cancelled job invalidates earlier votes.
+      withdrawn = Math.max(withdrawn, event.run_number);
+    } else if (records.has(id)) {
+      if (event.actor?.id !== owner.id || created.has(id)) throw new Error('Unverified original comment');
+      created.set(id, event.run_number);
+    }
+  }
+  for (const id of records.keys()) {
+    if (!created.has(id)) throw new Error('Missing original comment run');
+    if (created.get(id) <= withdrawn) records.delete(id);
+  }
+  return records;
+}
+
 // A correction is a disposition, never a vote. Resolve the referenced owner
 // comments in this PR instead of accepting verdicts copied into a summary.
 async function correction(record, records, binding, compare) {
@@ -252,7 +291,8 @@ async function verifiedFix(record, binding) {
     run.id === record.check_run_id && run.event === 'pull_request' &&
     run.path === '.github/workflows/ci.yml' && run.head_sha === head &&
     run.head_repository?.full_name === project && run.status === 'completed' &&
-    run.conclusion === 'success' && run.pull_requests.some(p => p.number === number && p.head?.sha === head);
+    run.conclusion === 'success' && run.pull_requests.some(p => p.number === number &&
+      p.head?.sha === head && p.base?.ref === binding.branch && p.base.sha === binding.target);
 }
 
 function validPlan(record, binding) {
@@ -343,7 +383,7 @@ async function verify({ github, context, core }) {
       owner.id <= 0 || owner.login.toLowerCase() !== repo.owner.toLowerCase()) {
     throw new Error('Missing trusted repository identity');
   }
-  const { pulls, issues, repos } = github.rest;
+  const { pulls, repos } = github.rest;
   const get = async number => (await pulls.get({ ...repo, pull_number: number })).data;
   const open = async () => github.paginate(pulls.list, { ...repo, state: 'open', per_page: 100 });
   let number;
@@ -367,8 +407,7 @@ async function verify({ github, context, core }) {
   const readBranch = async branch => (await repos.getBranch({ ...repo, branch })).data.commit.sha;
   const compare = async (left, right) =>
     (await repos.compareCommitsWithBasehead({ ...repo, basehead: left + '...' + right })).data;
-  const readRecords = async () => ownerRecords(await github.paginate(issues.listComments,
-    { ...repo, issue_number: number, per_page: 100 }), owner);
+  const readRecords = () => currentRecords(github, repo, number, owner);
   const defaultBranch = payload.repository.default_branch;
   let pass = false;
   let message = 'Could not verify review evidence';

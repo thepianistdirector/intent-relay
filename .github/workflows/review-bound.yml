@@ -1,5 +1,7 @@
 name: review-bound
-run-name: review-bound ${{ github.event.issue.number || github.event.workflow_run.id }} ${{ github.event.comment.id || github.run_id }}
+# Keep original receipt titles stable. Record owner withdrawals even when the
+# comment is gone by the time the reader runs. Never include comment text.
+run-name: review-bound ${{ github.event.issue.number || github.event.workflow_run.id }} ${{ github.event.comment.id || github.run_id }}${{ github.event_name == 'issue_comment' && github.event.comment.user.id == github.event.repository.owner.id && github.event.action != 'created' && format(' {0}', github.event.action) || '' }}
 
 on:
   workflow_run:
