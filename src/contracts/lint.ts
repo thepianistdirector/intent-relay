@@ -43,8 +43,8 @@ export function lintContract(contract: OperationContract): Finding[] {
       "Document a supported lookup or name the manual check an operator must perform before retrying.");
   }
   const guidance = contract.recoveryGuidance;
-  const directsReview = /\b(ask|require|pause for|escalate to|contact|notify|seek|request|await)\b[^.!?\n]{0,45}\b(human|person|operator|manual review)\b/i;
-  const skipsReview = /\b(no|without|skip|avoid|never|not|don't)\b[^.!?\n]{0,45}\b(human|operator|manual|review)\b|\breview (?:is )?(?:unnecessary|optional|not required)\b/i;
+  const directsReview = /\b(ask|require|pause for|escalate to|contact|notify|seek|request|await)\b[^.!?;,\n]{0,45}\b(human|person|operator|manual review)\b/i;
+  const skipsReview = /\b(no|without|skip|avoid|never|not|don't)\b[^.!?;,\n]{0,45}\b(human|person|operator|manual|review)\b|\breview (?:is )?(?:unnecessary|optional|not required)\b/i;
   if (contract.reversibility === "irreversible" && (!directsReview.test(guidance) || skipsReview.test(guidance))) {
     error("missing_recovery", "recoveryGuidance lacks a human recovery instruction.",
       "Name the operator, the record to inspect and how to handle an irreversible effect.");

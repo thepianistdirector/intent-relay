@@ -41,3 +41,15 @@ it("names the unrelated scope in a notification grant", () => {
   const widened = { ...notification, requiredPermissions: [...notification.requiredPermissions, "orders:draft:write"] };
   expect(lintContract(widened).find(f => f.rule === "broad_permission")?.message).toContain("orders:draft:write");
 });
+
+it.each(["Do not ask a person to check. Resend immediately.", "Never contact a person."])(
+  "rejects a negated request for a person (%s)", recoveryGuidance => {
+    expect(lintContract({ ...email, recoveryGuidance }).map(f => f.rule)).toContain("missing_recovery");
+  },
+);
+
+it.each(["Do not resend, ask a human to check.", "Do not retry automatically; ask a human operator to check H42."])(
+  "keeps the retry warning separate from the review request (%s)", recoveryGuidance => {
+    expect(lintContract({ ...email, recoveryGuidance })).toEqual([]);
+  },
+);
