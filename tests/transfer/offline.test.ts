@@ -8,7 +8,7 @@ import { offlinePage } from "../../src/transfer/offline.js";
 
 it("renders only selected terms and never offers a price edit on an uncertain receipt", () => {
   const dir = mkdtempSync(join(tmpdir(), "offline-"));
-  const order = new Order(dir);
+  const order = Order.create(dir);
   try {
     order.approve(order.inspect().digest);
     order.advance("lost");

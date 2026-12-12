@@ -15,7 +15,8 @@ function hash(data: JsonValue) {
 // Include evidence changes as well as the last manual edit. Never import a
 // decision, agent-supplied receipt or provider URL into the trusted order.
 function reference(r: Review) {
-  return hash({ version: 1, plan: r.digest, confirmed: r.confirmed, pending: r.pending, decision: r.decision });
+  return hash({ version: 1, plan: r.digest, generation: r.approvalGeneration,
+    confirmed: r.confirmed, pending: r.pending, decision: r.decision });
 }
 
 export function prepare(r: Review, selection: Selection = "status") {
@@ -23,10 +24,10 @@ export function prepare(r: Review, selection: Selection = "status") {
   const terms = selection === "terms" ? {
     supplier: r.supplier, units: r.units, unitPriceCents: r.price, limitCents: r.limit,
   } : null;
-  const proposal: Proposal | null = terms && !r.remedy && r.decision !== "complete"
+  const proposal: Proposal | null = terms && !r.pending && !r.remedy && r.decision !== "complete"
     ? { version: 1, basedOn: reference(r), limit: r.limit } : null;
   const data = {
-    version: 1, authority: "read-only", selection,
+    version: 1, authority: "read-only", selection, snapshot: proposal?.basedOn ?? null,
     remedy: r.remedy, confirmed: [...r.confirmed], uncertain: r.pending, decision: r.decision, terms,
   };
   const advice = {
@@ -40,7 +41,7 @@ export function prepare(r: Review, selection: Selection = "status") {
   const markdown = [
     "# Supplier handoff · v1", "", "Fictional order. Read-only evidence. No permission to write.",
     "", "Confirmed · " + (data.confirmed.join(", ") || "none"),
-    "", r.pending ? r.pending + " outcome unknown." : "No outstanding receipt.",
+    "", r.remedy === "requested" ? "R42 release receipt pending." : r.pending ? r.pending + " outcome unknown." : "No outstanding receipt.",
     "", advice[r.decision],
     ...(terms ? ["", `${terms.supplier} · ${terms.units} units at ${usd(terms.unitPriceCents)} each`,
       "", "Buyer limit · " + usd(terms.limitCents) + " per unit.",

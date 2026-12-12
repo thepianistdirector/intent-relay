@@ -9,7 +9,7 @@ import { operate } from "../../src/transfer/assistant.js";
 
 it("keeps API, MCP and module answers identical with a fixed host disclosure ceiling", async () => {
   const dir = mkdtempSync(join(tmpdir(), "relay-api-"));
-  const order = new Order(dir);
+  const order = Order.create(dir);
   try {
     order.approve(order.inspect().digest);
     order.advance("lost");
@@ -51,7 +51,7 @@ it("speaks newline-delimited MCP over a real read-only child process", () => {
   execFileSync(process.execPath, ["node_modules/typescript/bin/tsc", "--noEmit", "false", "--rootDir", ".",
     "--outDir", "dist/stdio"]);
   const dir = mkdtempSync(join(tmpdir(), "relay-stdio-"));
-  const order = new Order(dir);
+  const order = Order.create(dir);
   try {
     const frames = [
       { id: 1, method: "initialize", params: { protocolVersion: "2025-11-25" } },
