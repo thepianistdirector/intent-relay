@@ -21,6 +21,20 @@ export class Provider {
     this.#db.exec("CREATE TABLE IF NOT EXISTS effects (id TEXT PRIMARY KEY, receipt TEXT NOT NULL)");
   }
 
+  // Independent fictional provider records. A request alone never proves release.
+  record(order: string, event: "requested" | "released"): void {
+    if (this.key !== "H42" || !this.find(order)) throw new Error("Missing hold");
+    this.#db.exec("CREATE TABLE IF NOT EXISTS releases (id TEXT, event TEXT, PRIMARY KEY(id, event))");
+    if (event === "released" && !this.#db.prepare("SELECT 1 FROM releases WHERE id=? AND event='requested'").get(order)) {
+      throw new Error("Missing request");
+    }
+    this.#db.prepare("INSERT OR IGNORE INTO releases VALUES (?, ?)").run(order, event);
+  }
+
+  released(order: string): boolean {
+    return !!this.#db.prepare("SELECT 1 FROM releases WHERE id=? AND event='released'").get(order);
+  }
+
   find(order: string): Receipt | undefined {
     const row = this.#db.prepare("SELECT receipt FROM effects WHERE id = ?").get(order);
     return row && JSON.parse(String(row.receipt));

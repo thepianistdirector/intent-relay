@@ -13,6 +13,9 @@ const help = `Intent Relay · fictional supplier lab · US cents
   approve DIR DIGEST                      approve exactly the displayed request for ten minutes
   step DIR [lost|before|offline]          perform one local step or resolve a pending receipt
   quote DIR N                             simulate a new unit price
+  cut DIR                                 simulate evidence of an already accepted workshop cut
+  request-release DIR DIGEST              ask for release without presuming success
+  release-receipt DIR                     simulate provider confirmation for the hold only
   ask DIR "question"                      ask the local assistant
   export DIR NEW_FOLDER status|terms      share status alone or include price and terms
   ask-file FOLDER "question"              inspect a copy without the buyer workspace
@@ -84,6 +87,11 @@ function run(argv: string[]): string {
       if (value === "offline" && !order.inspect().pending) throw new Error("Offline is only for a pending lookup");
       return review(order.advance(value));
     }
+    if (argv.length === 2 && (command === "cut" || command === "release-receipt")) {
+      if (command === "cut") order.simulateCut();
+      else order.simulateRelease();
+      return review(order.inspect());
+    }
     if (!value) throw new Error(help);
     if (command === "export" && (extra === "status" || extra === "terms")) {
       savePacket(value, prepare(order.inspect(), extra));
@@ -98,7 +106,8 @@ function run(argv: string[]): string {
     } else if (command === "diff") {
       const diff = compareProposal(order.inspect(), read(value));
       return diff.text + "\nChange digest · " + diff.digest;
-    } else if (command === "approve") order.approve(value);
+    } else if (command === "request-release") order.requestRelease(value);
+    else if (command === "approve") order.approve(value);
     else if (command === "supplier" && (value === "North" || value === "West")) order.edit({ supplier: value });
     else if (command === "limit" && /^\d+$/.test(value)) order.edit({ limit: Number(value) });
     else if (command === "quote" && /^\d+$/.test(value)) order.quote(Number(value));

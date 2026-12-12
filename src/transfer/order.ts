@@ -1,3 +1,4 @@
+import { releaseDigest, remedyText, type Remedy } from "./remedy.js";
 import { createHash, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -16,10 +17,11 @@ type State = Terms & {
   price: number;
   confirmed: Key[];
   pending: Key | null;
+  remedy?: Remedy;
   approval: { digest: string; tokens: ApprovalToken[] } | null;
 };
 type Fault = "none" | "lost" | "offline" | "before";
-export type Decision = "lookup" | "price" | "approve" | "ready" | "complete";
+export type Decision = "operator" | "lookup" | "price" | "approve" | "ready" | "complete";
 const usd = (cents: number) => "$" + (cents / 100).toFixed(2);
 
 export function validateTerms(terms: Terms): void {
@@ -51,6 +53,7 @@ function actions(s: State) {
 function preview(s: State, now: string) {
   const steps = actions(s);
   const digest = "sha256:" + createHash("sha256").update(canonicalizeJson({
+    ...(s.remedy ? { remedy: s.remedy, release: releaseDigest(s.id) } : {}),
     revision: s.revision, actions: steps.map(a => computeActionDigest(a.contract, a.action)),
   })).digest("hex");
   const approval = s.approval;
@@ -59,9 +62,10 @@ function preview(s: State, now: string) {
     return token && verifyApproval({ ...step, approval: token, now }).valid;
   });
   const next: Key = s.confirmed.includes("H42") ? "D42" : "H42";
-  const decision: Decision = s.pending ? "lookup" : s.confirmed.includes("D42") ? "complete"
+  const decision: Decision = s.remedy ? "operator" : s.pending ? "lookup" : s.confirmed.includes("D42") ? "complete"
     : s.price > s.limit ? "price" : allowed ? "ready" : "approve";
   const instructions = {
+    operator: s.remedy ? remedyText(s.remedy) : "",
     lookup: `${s.pending} outcome unknown. Look up its receipt. Do not resend or release.`,
     price: "Price above your limit. Pause for a human decision. No further writes.",
     approve: "Current approval required. Review supplier, price and quantity before proceeding.",
@@ -76,7 +80,7 @@ function preview(s: State, now: string) {
     instructions[decision],
   ].join("\n");
   return { id: s.id, revision: s.revision, supplier: s.supplier, price: s.price, limit: s.limit, units: s.units,
-    confirmed: [...s.confirmed], pending: s.pending, next, decision, summary, digest };
+    remedy: s.remedy ?? null, confirmed: [...s.confirmed], pending: s.pending, next, decision, summary, digest };
 }
 
 export type Review = ReturnType<typeof preview>;
@@ -134,7 +138,7 @@ export class Order {
           current.pending !== expected.pending || current.confirmed.join() !== expected.confirmed.join()) {
         throw new Error("Stale edit");
       }
-      if (s.pending || s.confirmed.includes("D42")) throw new Error("Resolve the pending or completed order first");
+      if (s.remedy || s.pending || s.confirmed.includes("D42")) throw new Error("Resolve the pending or completed order first");
       if (Object.keys(patch).some(k => !["supplier", "units", "limit"].includes(k))) throw new Error("Invalid edit");
       const terms = { ...s, ...patch };
       validateTerms(terms);
@@ -153,7 +157,7 @@ export class Order {
   quote(price: number): void {
     this.#change((s, log) => {
       validateTerms({ ...s, limit: price });
-      if (s.confirmed.includes("D42") || s.pending === "D42") throw new Error("Draft terms are frozen");
+      if (s.remedy || s.confirmed.includes("D42") || s.pending === "D42") throw new Error("Draft terms are frozen");
       log(`Quote changed ${usd(s.price)} → ${usd(price)}. Prior approval void.`);
       s.price = price;
       s.revision++;
@@ -174,12 +178,46 @@ export class Order {
     });
   }
 
+  // Import a fixed, fictional prior commitment, never initiate workshop work.
+  simulateCut(): void {
+    this.#change((s, log) => {
+      if (s.remedy || s.pending || s.confirmed.join() !== "H42") throw new Error("Expected one confirmed hold");
+      s.remedy = "cut";
+      s.approval = null;
+      s.revision++;
+      log("External workshop receipt C42 · cut already accepted · irreversible. Supplier unavailable.");
+    });
+  }
+
+  requestRelease(digest: string): void {
+    this.#change((s, log) => {
+      if (s.remedy !== "cut" || preview(s, this.#time()).digest !== digest) throw new Error("Stale release request");
+      this.#provider.H42.record(s.id, "requested");
+      s.remedy = "requested";
+      s.revision++;
+      log("Local buyer requested H42 release · " + digest + " · awaiting R42");
+    });
+  }
+
+  simulateRelease(): void {
+    this.#change((s, log) => {
+      if (s.remedy !== "requested") throw new Error("Expected a pending release request");
+      const inventory = this.#provider.H42;
+      inventory.record(s.id, "released");
+      if (!inventory.released(s.id)) throw new Error("Release unconfirmed");
+      s.remedy = "released";
+      s.revision++;
+      log("R42 confirmed H42 release only. C42 still requires human review.");
+    });
+  }
+
   // Commit pending intent before the provider call. A crash rolls back only
   // the second journal transaction. Another process must resolve pending first.
   advance(fault: Fault = "none", afterApply?: (key: Key) => void): Review {
     const intent = this.#change((s, log) => {
       const review = preview(s, this.#time());
       if (s.pending) return { key: s.pending, send: false };
+      if (review.decision === "operator") throw new Error("Review the unresolved incident");
       if (review.decision === "complete") return;
       if (review.decision !== "ready") throw new Error("Current approval required: " + review.decision);
       if (fault === "before") { log("Transport timeout before submission. No write."); return; }

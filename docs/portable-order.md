@@ -56,3 +56,26 @@ node dist/terminal/src/transfer/cli.js audit buyer
 ```
 
 Only use local directories you control. The files do not authenticate people or grant rights. Treat copies as advice that may be stale. The classifier chooses explanations for short questions. It has no provider access. The receipt checks determine which action can proceed. An unavailable lookup pauses the order for an operator. This lab does not implement a production agent gateway or a general transaction protocol.
+
+## When cancellation only fixes part of the problem
+
+Run this as a separate exercise with a new order. The workshop event is fixed fictional evidence of an earlier commitment. No command starts a manufacturing job. Review each digest before using it.
+
+```bash
+node dist/terminal/src/transfer/cli.js init workshop
+node dist/terminal/src/transfer/cli.js approve workshop REVIEW_DIGEST
+node dist/terminal/src/transfer/cli.js step workshop
+node dist/terminal/src/transfer/cli.js cut workshop
+node dist/terminal/src/transfer/cli.js request-release workshop CUT_REVIEW_DIGEST
+node dist/terminal/src/transfer/cli.js export workshop pending-review status
+node dist/terminal/src/transfer/cli.js ask-file pending-review "Was the order undone?"
+```
+
+The workshop has already accepted cut C42. The missing supplier has yet to confirm the release of H42. Keep the draft stopped. To simulate an independent receipt from the inventory fixture, run the next two commands.
+
+```bash
+node dist/terminal/src/transfer/cli.js release-receipt workshop
+node dist/terminal/src/transfer/cli.js audit workshop
+```
+
+R42 confirms the release of the hold only. C42 still needs a human decision about cost and appeal. The audit retains the original reservation and both recovery events.

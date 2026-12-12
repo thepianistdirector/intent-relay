@@ -1,3 +1,4 @@
+import { remedyText } from "./remedy.js";
 import { validateTerms, type Review } from "./order.js";
 import { prepare, type Selection } from "./packet.js";
 
@@ -61,13 +62,17 @@ function keys(row: Record<string, unknown>, allowed: string[]) {
 
 function evidence(input: unknown): Evidence {
   const row = record(input);
-  keys(row, ["version", "authority", "selection", "confirmed", "uncertain", "decision", "terms"]);
+  keys(row, ["version", "authority", "selection", "confirmed", "uncertain", "decision", "terms", "remedy"]);
   const fail = () => { throw new Error("Invalid v1 handoff evidence"); };
   if (row.version !== 1 || row.authority !== "read-only" || !Array.isArray(row.confirmed) ||
       !['[]', '["H42"]', '["H42","D42"]'].includes(JSON.stringify(row.confirmed))) fail();
   const packet = input as Evidence;
   const { decision, confirmed, uncertain, selection, terms } = packet;
-  if (!["lookup", "price", "approve", "ready", "complete"].includes(decision) ||
+  if (packet.remedy != null) {
+    if (!["cut", "requested", "released"].includes(packet.remedy) || decision !== "operator" ||
+        confirmed.join() !== "H42" || uncertain !== null) fail();
+  } else if (decision === "operator") fail();
+  if (!["operator", "lookup", "price", "approve", "ready", "complete"].includes(decision) ||
       (decision === "complete") !== (confirmed.length === 2) ||
       (decision === "lookup") !== (uncertain !== null) ||
       (uncertain !== null && uncertain !== (confirmed.length ? "D42" : "H42"))) fail();
@@ -75,7 +80,7 @@ function evidence(input: unknown): Evidence {
     keys(record(terms), ["supplier", "units", "unitPriceCents", "limitCents"]);
     validateTerms({ supplier: terms.supplier, units: terms.units, limit: terms.limitCents });
     validateTerms({ supplier: terms.supplier, units: terms.units, limit: terms.unitPriceCents });
-    if (!uncertain && (decision === "price") !== (terms.unitPriceCents > terms.limitCents)) fail();
+    if (!packet.remedy && !uncertain && (decision === "price") !== (terms.unitPriceCents > terms.limitCents)) fail();
   } else if (selection !== "status" || terms !== null) fail();
   return packet;
 }
@@ -83,9 +88,10 @@ function evidence(input: unknown): Evidence {
 const money = (n: number) => "$" + (n / 100).toFixed(2);
 
 export function advise(input: unknown, question: string) {
-  const { confirmed, uncertain, decision, terms } = evidence(input);
+  const { confirmed, uncertain, decision, terms, remedy } = evidence(input);
   const topic = classify(question);
   const detail = {
+    operator: remedy ? remedyText(remedy) : "",
     lookup: `${uncertain} is uncertain. Do not resend or release. Ask the operator to check that receipt first.`,
     price: "Pause for the buyer. The current price exceeds the approved limit.",
     approve: "Request a fresh buyer review. This copy cannot authorize the next step.",
@@ -131,7 +137,7 @@ export function operate(r: Review, name: string, args: unknown = {}, ceiling: Se
       if (ceiling !== "terms") throw new Error("Terms permission required");
       return { summary: r.summary, decision: r.decision };
     case "commitments.inspect":
-      return { confirmed: packet.data.confirmed, uncertain: packet.data.uncertain };
+      return { remedy: packet.data.remedy, confirmed: packet.data.confirmed, uncertain: packet.data.uncertain };
     case "recovery.plan":
       return advise(packet.data, "next recovery");
     case "handoff.prepare":

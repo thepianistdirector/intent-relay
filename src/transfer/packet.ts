@@ -1,3 +1,4 @@
+import { remedyText } from "./remedy.js";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,13 +23,14 @@ export function prepare(r: Review, selection: Selection = "status") {
   const terms = selection === "terms" ? {
     supplier: r.supplier, units: r.units, unitPriceCents: r.price, limitCents: r.limit,
   } : null;
-  const proposal: Proposal | null = terms && r.decision !== "complete"
+  const proposal: Proposal | null = terms && !r.remedy && r.decision !== "complete"
     ? { version: 1, basedOn: reference(r), limit: r.limit } : null;
   const data = {
     version: 1, authority: "read-only", selection,
-    confirmed: [...r.confirmed], uncertain: r.pending, decision: r.decision, terms,
+    remedy: r.remedy, confirmed: [...r.confirmed], uncertain: r.pending, decision: r.decision, terms,
   };
   const advice = {
+    operator: r.remedy ? remedyText(r.remedy) : "",
     lookup: "Ask the operator for a provider lookup. Do not retry or cancel.",
     price: "Pause for price review. The buyer alone can change the limit.",
     approve: "Wait for the buyer to review the current terms.",
@@ -65,7 +67,7 @@ export function compareProposal(r: Review, input: unknown) {
   const { version, basedOn, limit } = input as Record<string, unknown>;
   if (version !== 1 || typeof limit !== "number") throw new Error("Expected v1 and a numeric limit");
   if (basedOn !== reference(r)) throw new Error("Stale proposal. Export the current evidence again.");
-  if (r.pending || r.decision === "complete") throw new Error("No edit allowed until the receipt is resolved");
+  if (r.remedy || r.pending || r.decision === "complete") throw new Error("No edit allowed until the receipt is resolved");
   validateTerms({ supplier: r.supplier, units: r.units, limit });
   if (limit === r.limit) throw new Error("No change");
   const text = [
