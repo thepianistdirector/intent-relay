@@ -324,3 +324,13 @@ export class Order {
     this.#provider.D42.close();
   }
 }
+
+/** A reader has no provider handles and never initializes a missing workspace. */
+export function readReview(directory: string): Review {
+  const db = new DatabaseSync(join(directory, "review.db"), { readOnly: true });
+  try {
+    const row = db.prepare("SELECT body FROM orders WHERE id=1").get();
+    if (!row) throw new Error("Order unavailable");
+    return preview(JSON.parse(String(row.body)), new Date().toISOString());
+  } finally { db.close(); }
+}
