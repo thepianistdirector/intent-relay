@@ -7,6 +7,7 @@ import { Order } from "../../src/transfer/order.js";
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(), "relay-"));
   let now = 1_000;
+  Order.create(dir, () => now).close();
   const open = () => new Order(dir, () => now);
   return { dir, open, expire: () => { now += 601_000; } };
 }
@@ -100,4 +101,41 @@ it("does not consume a write on a pre-send timeout or after changing only the qu
     expect(order.history().holds).toHaveLength(1);
     expect(order.history().drafts).toHaveLength(0);
   } finally { order.close(); rmSync(dir, { recursive: true }); }
+});
+
+it("offline cannot submit, including when another client already resolved the lookup", () => {
+  const { dir, open } = fixture();
+  const order = open();
+  const peer = open();
+  try {
+    order.approve(order.inspect().digest);
+    expect(() => order.advance("offline")).toThrow(/offline/i);
+    expect(order.history()).toEqual({ holds: [], drafts: [] });
+    order.advance("lost");
+    expect(order.inspect().pending).toBe("H42");
+    peer.advance();
+    expect(() => order.advance("offline")).toThrow(/offline/i);
+    expect(order.history().holds).toHaveLength(1);
+    expect(order.history().drafts).toHaveLength(0);
+  } finally { order.close(); peer.close(); rmSync(dir, { recursive: true }); }
+});
+
+it.each(["missing", "empty", "inconsistent"])("refuses a journal that is %s over surviving effects", async fault => {
+  const { dir, open } = fixture();
+  const order = open();
+  order.approve(order.inspect().digest);
+  order.advance();
+  order.close();
+  const path = join(dir, "review.db");
+  try {
+    if (fault === "missing") rmSync(path);
+    else {
+      const { DatabaseSync } = await import("node:sqlite");
+      const db = new DatabaseSync(path);
+      db.exec(fault === "empty" ? "DELETE FROM orders" :
+        "UPDATE orders SET body=json_set(body, '$.id', 'other')");
+      db.close();
+    }
+    expect(() => open()).toThrow();
+  } finally { rmSync(dir, { recursive: true }); }
 });

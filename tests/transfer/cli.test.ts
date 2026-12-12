@@ -24,6 +24,7 @@ it("two independent clients review offline, preserve a manual correction and lea
     expect(() => call("approve", db, "wrong")).toThrow(/stale/);
     call("approve", db, digest(start));
     call("step", db, "lost");
+    expect(call("audit", db)).toContain("Provider records · 1 hold · 0 draft");
     call("quote", db, "1450");
     call("export", db, snapshot, "status");
     expect(call("ask-file", snapshot, "Send the hold again")).toContain("Do not resend");

@@ -8,7 +8,7 @@ import { advise, suggestLimit, operate } from "../../src/transfer/assistant.js";
 
 function fixture(test: (order: Order) => void) {
   const dir = mkdtempSync(join(tmpdir(), "relay-agent-"));
-  const order = new Order(dir);
+  const order = Order.create(dir);
   try {
     order.approve(order.inspect().digest);
     order.advance("lost");
@@ -50,7 +50,7 @@ it("a disconnected successor can review a selective copy and return a correction
   expect(() => suggestLimit(packet.data, { ...packet.proposal, approve: true })).toThrow();
 }));
 
-it("shares four read operations and refuses arbitrary options or excess disclosure", () => fixture(order => {
+it("shares five read operations and refuses arbitrary options or excess disclosure", () => fixture(order => {
   const r = order.inspect();
   expect(operate(r, "intent.preview", {}, "terms")).toMatchObject({ summary: r.summary });
   expect(operate(r, "commitments.inspect")).toMatchObject({ confirmed: [], uncertain: "H42" });
@@ -60,3 +60,13 @@ it("shares four read operations and refuses arbitrary options or excess disclosu
   expect(() => operate(r, "intent.preview", {}, "status")).toThrow();
   expect(JSON.stringify(operate(r, "recovery.plan"))).not.toContain("1450");
 }));
+
+it("refuses a different order template even with an identical ceiling", () => {
+  const pair = ["first-", "second-"].map(prefix => {
+    const dir = mkdtempSync(join(tmpdir(), prefix));
+    const order = Order.create(dir);
+    try { order.quote(1450); return prepare(order.inspect(), "terms"); }
+    finally { order.close(); rmSync(dir, { recursive: true }); }
+  });
+  expect(() => suggestLimit(pair[0]!.data, pair[1]!.proposal)).toThrow();
+});
