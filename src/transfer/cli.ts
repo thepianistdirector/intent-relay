@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Order, type Review } from "./order.js";
@@ -71,16 +71,27 @@ function run(argv: string[]): string {
     writeFileSync(value, JSON.stringify(suggestion, null, 2) + "\n", { flag: "wx", mode: 0o600 });
     return "Saved one proposed limit. The buyer must review the difference.";
   }
-  if (command === "init" && argv.length === 2) mkdirSync(dir, { mode: 0o700 });
-  else if (!["review.db", "inventory.db", "orders.db"].every(f => existsSync(join(dir, f)))) {
-    throw new Error("Expected an existing trusted buyer workspace. Use init for a new order.");
+  let order: Order;
+  if (command === "init") {
+    if (argv.length !== 2) throw new Error(help);
+    mkdirSync(dir, { mode: 0o700 });
+    try { order = Order.create(dir); }
+    catch (error) {
+      // Only remove an empty directory created by this command.
+      try { rmdirSync(dir); } catch { /* Preserve any surviving files. */ }
+      throw error;
+    }
+  } else {
+    if (!["review.db", "inventory.db", "orders.db"].every(f => existsSync(join(dir, f)))) {
+      throw new Error("Expected an existing trusted buyer workspace. Use init for a new order.");
+    }
+    order = new Order(dir);
   }
-  const order = command === "init" ? Order.create(dir) : new Order(dir);
   try {
     if ((command === "init" || command === "review") && argv.length === 2) return review(order.inspect());
     if (command === "audit" && argv.length === 2) {
-      const { holds, drafts } = order.history();
-      return [...order.audit(), `Provider records · ${holds.length} hold · ${drafts.length} draft`].join("\n");
+      const { holds, drafts, events } = order.auditSnapshot();
+      return [...events, `Provider records · ${holds.length} hold · ${drafts.length} draft`].join("\n");
     }
     if (command === "step" && argv.length <= 3 &&
         (value === undefined || value === "before" || value === "offline" || value === "lost")) {
