@@ -39,9 +39,8 @@ export function transition(from: State, { state, evidence }: Move): State {
   if (evidence !== null) {
     if (typeof evidence?.ref !== "string" || !evidence.ref.trim()) throw invalid();
     if (evidence.kind === "reconcile") {
-      if (!["applied", "absent"].includes(evidence.result)) throw invalid();
-      if (success && evidence.result !== "applied") throw invalid();
-      if (state === "failed" && evidence.result !== "absent") throw invalid();
+      if (!success && state !== "failed") throw invalid();
+      if (evidence.result !== (success ? "applied" : "absent")) throw invalid();
     } else if (evidence.kind !== "receipt") throw invalid();
   }
   if ((from === "ambiguous" || from === "waiting") && state !== "waiting" &&

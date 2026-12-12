@@ -77,3 +77,17 @@ it("distinguishes a published record from a failed write when directory sync fai
   expect(() => log.append(sending)).toThrow(/published.*re-read/i);
   expect(log.read().events).toEqual([sending]);
 });
+
+it.each(["applied", "absent"] as const)("refuses a definitive %s result on unresolved events", result => {
+  const log = new RunLog(path);
+  for (const state of ["sending", "ambiguous", "waiting"] as const) {
+    const event = { ...sending, state };
+    const bad = { ...event, evidence: { kind: "reconcile", result, ref: "H42" } } as const;
+    expect(() => log.append(bad)).toThrow(InvalidTransition);
+    log.append(event);
+  }
+  const text = readFileSync(path, "utf8").split("\n");
+  text[2] = JSON.stringify({ ...sending, state: "waiting", evidence: { kind: "reconcile", result, ref: "H42" } });
+  writeFileSync(path, text.join("\n"));
+  expect(() => log.read()).toThrow(InvalidTransition);
+});

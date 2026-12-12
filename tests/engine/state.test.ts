@@ -16,7 +16,8 @@ it("checks every edge including self-loops", () => {
   for (const from of states) {
     for (const to of states) {
       const move = () => transition(from, {
-        state: to, evidence: { kind: "reconcile", result: to === "failed" ? "absent" : "applied", ref: "H42" },
+        state: to, evidence: ["sending", "ambiguous", "waiting"].includes(to)
+          ? null : { kind: "reconcile", result: to === "failed" ? "absent" : "applied", ref: "H42" },
       });
       if (legal[from].includes(to)) expect(move()).toBe(to);
       else expect(move).toThrow(InvalidTransition);
