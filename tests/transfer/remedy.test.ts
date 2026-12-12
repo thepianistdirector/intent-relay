@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -157,4 +158,55 @@ it("keeps outside release evidence visible in the journal after reopening", () =
       } finally { buyer.close(); }
     }
   } finally { inventory.close(); order.close(); rmSync(dir, { recursive: true }); }
+});
+
+it("excludes a concurrent release between the H42 check and D42 submission", () => {
+  const dir = mkdtempSync(join(tmpdir(), "relay-race-"));
+  const order = Order.create(dir);
+  const outside = new Provider(dir, "H42");
+  const id = order.inspect().id;
+  try {
+    order.approve(order.inspect().digest);
+    order.advance();
+    let raced = false;
+    const apply = Provider.prototype.apply;
+    const hook = vi.spyOn(Provider.prototype, "apply").mockImplementation(function (this: Provider, receipt) {
+      if (receipt.key === "D42") {
+        raced = true;
+        try {
+          outside.record(id, "requested");
+          outside.record(id, "released");
+        } catch (error) {
+          if (!/locked/.test(String(error))) throw error;
+        }
+      }
+      apply.call(this, receipt);
+    });
+    try { order.advance(); } finally { hook.mockRestore(); }
+    expect(raced).toBe(true);
+    expect(outside.releaseStatus(id)).toBeNull();
+    expect(order.history().drafts).toHaveLength(1);
+    expect(() => outside.record(id, "requested")).toThrow(/draft/i);
+    const reopened = new Order(dir);
+    try { expect(reopened.inspect().decision).toBe("complete"); } finally { reopened.close(); }
+  } finally { order.close(); outside.close(); rmSync(dir, { recursive: true }); }
+});
+
+it.each(["id='other'", "event='unsupported'"])("refuses inconsistent release history (%s)", change => {
+  const dir = mkdtempSync(join(tmpdir(), "relay-status-"));
+  const buyer = Order.create(dir);
+  const other = new Provider(dir, "H42");
+  try {
+    buyer.approve(buyer.inspect().digest);
+    buyer.advance();
+    const id = buyer.inspect().id;
+    other.record(id, "requested");
+    other.record(id, "released");
+    const db = new DatabaseSync(join(dir, "inventory.db"));
+    try { db.exec("UPDATE releases SET " + change + (change.startsWith("event") ? " WHERE event='released'" : "")); }
+    finally { db.close(); }
+    expect(() => new Order(dir)).toThrow(/release history/i);
+    expect(() => buyer.advance()).toThrow(/release history/i);
+    expect(buyer.history().drafts).toHaveLength(0);
+  } finally { buyer.close(); other.close(); rmSync(dir, { recursive: true }); }
 });
