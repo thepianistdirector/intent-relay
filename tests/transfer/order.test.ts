@@ -1,7 +1,8 @@
+import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { Order } from "../../src/transfer/order.js";
 
 function fixture() {
@@ -137,5 +138,81 @@ it.each(["missing", "empty", "inconsistent"])("refuses a journal that is %s over
       db.close();
     }
     expect(() => open()).toThrow();
+  } finally { rmSync(dir, { recursive: true }); }
+});
+
+it.each(["H42", "D42"] as const)("an old worker cannot consume a replacement %s intent", key => {
+  const { dir, open } = fixture();
+  const first = open();
+  const peer = open();
+  try {
+    first.approve(first.inspect().digest);
+    if (key === "D42") first.advance();
+    // Run the peer after the first worker commits its intent, before it can send.
+    const exec = DatabaseSync.prototype.exec;
+    let paused = false;
+    const hook = vi.spyOn(DatabaseSync.prototype, "exec").mockImplementation(function (this: DatabaseSync, sql) {
+      exec.call(this, sql);
+      if (!paused && sql === "COMMIT") {
+        paused = true;
+        expect(peer.advance().decision).toBe("approve");
+        peer.approve(peer.inspect().digest);
+        expect(peer.advance("lost").pending).toBe(key);
+        if (key === "H42") peer.quote(1450);
+      }
+    });
+    try { expect(first.advance().pending).toBe(key); } finally { hook.mockRestore(); }
+    expect(paused).toBe(true);
+    const next = open();
+    try {
+      expect(next.advance().decision).toBe(key === "H42" ? "price" : "complete");
+      expect(next.history().holds).toHaveLength(1);
+      expect(next.history().drafts).toHaveLength(key === "D42" ? 1 : 0);
+      expect(next.audit().filter(s => s.includes(key + " confirmed by lookup"))).toHaveLength(1);
+    } finally { next.close(); }
+  } finally { first.close(); peer.close(); rmSync(dir, { recursive: true }); }
+});
+
+it.each(["inventory.db", "orders.db"])("never infers absence from a mismatched row key in %s", file => {
+  const { dir, open } = fixture();
+  const buyer = open();
+  try {
+    buyer.approve(buyer.inspect().digest);
+    if (file === "orders.db") buyer.advance();
+    buyer.advance("lost");
+    const db = new DatabaseSync(join(dir, file));
+    try {
+      db.exec("UPDATE effects SET id='mismatched'");
+      expect(() => open()).toThrow(/provider/i);
+      expect(() => buyer.advance()).toThrow(/provider/i);
+      expect(buyer.inspect().decision).toBe("lookup");
+      expect(db.prepare("SELECT count(*) AS n FROM effects").get()?.n).toBe(1);
+    } finally { db.close(); }
+  } finally { buyer.close(); rmSync(dir, { recursive: true }); }
+});
+
+it.each([-1, 0, 0.5, 100001])("refuses invalid stored quote %s before review", price => {
+  const { dir, open } = fixture();
+  const buyer = open();
+  try {
+    const db = new DatabaseSync(join(dir, "review.db"));
+    try { db.prepare("UPDATE orders SET body=json_set(body, '$.price', ?)").run(price); }
+    finally { db.close(); }
+    expect(() => open()).toThrow(/cents/);
+    expect(() => buyer.inspect()).toThrow(/cents/);
+  } finally { buyer.close(); rmSync(dir, { recursive: true }); }
+});
+
+it("cleans up a failed initialization without touching a previous workspace", () => {
+  const dir = mkdtempSync(join(tmpdir(), "relay-create-"));
+  const hook = vi.spyOn(DatabaseSync.prototype, "exec").mockImplementationOnce(() => { throw new Error("disk full"); });
+  try {
+    try { expect(() => Order.create(dir)).toThrow("disk full"); } finally { hook.mockRestore(); }
+    const buyer = Order.create(dir);
+    try {
+      expect(() => Order.create(dir)).toThrow(/exists/);
+      const peer = new Order(dir);
+      try { expect(peer.inspect().id).toBe(buyer.inspect().id); } finally { peer.close(); }
+    } finally { buyer.close(); }
   } finally { rmSync(dir, { recursive: true }); }
 });
