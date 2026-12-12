@@ -84,10 +84,14 @@ function preview(s: State, now: string) {
     instructions[decision],
   ].join("\n");
   return { id: s.id, approvalGeneration: s.approvalGeneration ?? 0, revision: s.revision, supplier: s.supplier, price: s.price, limit: s.limit, units: s.units,
-    remedy: s.remedy ?? null, confirmed: [...s.confirmed], pending: s.pending, next, decision, summary, digest };
+    confirmed: [...s.confirmed], pending: s.pending, next, decision, summary, digest };
 }
 
-export type Review = ReturnType<typeof preview>;
+function reviewWithRemedy(s: State, now: string) {
+  return { ...preview(s, now), remedy: s.remedy ?? null };
+}
+
+export type Review = ReturnType<typeof reviewWithRemedy>;
 
 /** One fictional order per trusted directory. Only local human controls call approve or edit. */
 export class Order {
@@ -139,22 +143,6 @@ export class Order {
           throw new Error("Provider history conflicts with journal");
         }
       }
-      if (state.releaseIntent || state.remedy) {
-        const status = inventory.releaseStatus(state.id);
-        const previous = state.remedy === "cut" ? null : state.remedy;
-        if (status !== previous && status !== state.releaseIntent) throw new Error("Conflicting release history");
-        if (state.releaseIntent) {
-          // The provider commits independently. Resolve a crash without resubmission.
-          const applied = status === state.releaseIntent;
-          if (applied && status) state.remedy = status;
-          const detail = applied ? "R42 recovered " + status : "R42 attempt absent. Review again.";
-          this.#journal.prepare("INSERT INTO events VALUES (?)").run(this.#time() + " " + detail);
-          delete state.releaseIntent;
-          delete state.releaseApproval;
-          state.revision++;
-          this.#journal.prepare("UPDATE orders SET body=? WHERE id=1").run(JSON.stringify(state));
-        }
-      }
       this.#journal.exec("COMMIT");
     } catch (error) {
       this.close();
@@ -162,8 +150,30 @@ export class Order {
     }
   }
 
+  // The first read is inside the initial workspace validation transaction.
+  #needsRecovery = true;
+
   #state(): State {
-    return JSON.parse(String(this.#journal.prepare("SELECT body FROM orders WHERE id=1").get()?.body));
+    const state: State = JSON.parse(String(this.#journal.prepare("SELECT body FROM orders WHERE id=1").get()?.body));
+    if (!this.#needsRecovery) return state;
+    this.#needsRecovery = false;
+    if (state.releaseIntent || state.remedy) {
+      const status = this.#provider.H42.releaseStatus(state.id);
+      const previous = state.remedy === "cut" ? null : state.remedy;
+      if (status !== previous && status !== state.releaseIntent) throw new Error("Conflicting release history");
+      if (state.releaseIntent) {
+        // The provider commits independently. Resolve a crash without resubmission.
+        const applied = status === state.releaseIntent;
+        if (applied && status) state.remedy = status;
+        const detail = applied ? "R42 recovered " + status : "R42 attempt absent. Review again.";
+        this.#journal.prepare("INSERT INTO events VALUES (?)").run(this.#time() + " " + detail);
+        delete state.releaseIntent;
+        delete state.releaseApproval;
+        state.revision++;
+        this.#journal.prepare("UPDATE orders SET body=? WHERE id=1").run(JSON.stringify(state));
+      }
+    }
+    return state;
   }
 
   #time() { return new Date(this.#now()).toISOString(); }
@@ -184,7 +194,7 @@ export class Order {
     }
   }
 
-  inspect(): Review { return preview(this.#state(), this.#time()); }
+  inspect(): Review { return reviewWithRemedy(this.#state(), this.#time()); }
   history() { return { holds: this.#provider.H42.history(), drafts: this.#provider.D42.history() }; }
   audit() { return this.#journal.prepare("SELECT detail FROM events ORDER BY rowid").all().map(r => String(r.detail)); }
 
@@ -302,8 +312,8 @@ export class Order {
   advance(fault: Fault = "none", afterApply?: (key: Key) => void): Review {
     const intent = this.#change((s, log) => {
       const review = preview(s, this.#time());
-      if (s.pending) return { key: s.pending, send: false };
       if (review.decision === "operator") throw new Error("Review the unresolved incident");
+      if (s.pending) return { key: s.pending, send: false };
       if (fault === "offline") throw new Error("Offline is only for a pending lookup");
       if (review.decision === "complete") return;
       if (review.decision !== "ready") throw new Error("Current approval required: " + review.decision);
@@ -372,6 +382,6 @@ export function readReview(directory: string): Review {
     if (!row) throw new Error("Order unavailable");
     const state: State = JSON.parse(String(row.body));
     if (state.releaseIntent) throw new Error("Buyer must reopen to reconcile R42");
-    return preview(state, new Date().toISOString());
+    return reviewWithRemedy(state, new Date().toISOString());
   } finally { db.close(); }
 }

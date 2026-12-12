@@ -62,7 +62,7 @@ function keys(row: Record<string, unknown>, allowed: string[]) {
 
 function evidence(input: unknown): Evidence {
   const row = record(input);
-  keys(row, ["version", "snapshot", "authority", "selection", "confirmed", "uncertain", "decision", "terms", "remedy"]);
+  keys(row, ["version", "authority", "selection", "confirmed", "uncertain", "decision", "terms", "remedy"]);
   const fail = () => { throw new Error("Invalid v1 handoff evidence"); };
   if (row.version !== 1 || row.authority !== "read-only" || !Array.isArray(row.confirmed) ||
       !['[]', '["H42"]', '["H42","D42"]'].includes(JSON.stringify(row.confirmed))) fail();
@@ -77,7 +77,7 @@ function evidence(input: unknown): Evidence {
       (decision === "lookup") !== (uncertain !== null) ||
       (uncertain !== null && uncertain !== (confirmed.length ? "D42" : "H42"))) fail();
   if (selection === "terms" && terms) {
-    keys(record(terms), ["supplier", "units", "unitPriceCents", "limitCents"]);
+    keys(record(terms), ["snapshot", "supplier", "units", "unitPriceCents", "limitCents"]);
     validateTerms({ supplier: terms.supplier, units: terms.units, limit: terms.limitCents });
     validateTerms({ supplier: terms.supplier, units: terms.units, limit: terms.unitPriceCents });
     if (!packet.remedy && !uncertain && (decision === "price") !== (terms.unitPriceCents > terms.limitCents)) fail();
@@ -117,7 +117,8 @@ export function suggestLimit(input: unknown, template: unknown) {
   const proposal = record(template);
   keys(proposal, ["version", "basedOn", "limit"]);
   if (packet.decision !== "price" || !packet.terms || proposal.limit !== packet.terms.limitCents ||
-      proposal.version !== 1 || proposal.basedOn !== packet.snapshot || typeof proposal.basedOn !== "string" || !/^sha256:[a-f0-9]{64}$/.test(proposal.basedOn)) {
+      proposal.version !== 1 || proposal.basedOn !== packet.terms.snapshot ||
+      typeof proposal.basedOn !== "string" || !/^sha256:[a-f0-9]{64}$/.test(proposal.basedOn)) {
     throw new Error("Resolve uncertainty and supply the matching terms template first");
   }
   return { version: 1, basedOn: proposal.basedOn, limit: packet.terms.unitPriceCents };

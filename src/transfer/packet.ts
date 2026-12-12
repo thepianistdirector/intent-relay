@@ -21,13 +21,15 @@ function reference(r: Review) {
 
 export function prepare(r: Review, selection: Selection = "status") {
   if (selection !== "terms" && selection !== "status") throw new Error("Unknown selection");
+  const editable = ["approve", "ready", "price"].includes(r.decision);
   const terms = selection === "terms" ? {
+    snapshot: editable ? reference(r) : null,
     supplier: r.supplier, units: r.units, unitPriceCents: r.price, limitCents: r.limit,
   } : null;
-  const proposal: Proposal | null = terms && !r.pending && !r.remedy && r.decision !== "complete"
-    ? { version: 1, basedOn: reference(r), limit: r.limit } : null;
+  const proposal: Proposal | null = terms?.snapshot
+    ? { version: 1, basedOn: terms.snapshot, limit: r.limit } : null;
   const data = {
-    version: 1, authority: "read-only", selection, snapshot: proposal?.basedOn ?? null,
+    version: 1, authority: "read-only", selection,
     remedy: r.remedy, confirmed: [...r.confirmed], uncertain: r.pending, decision: r.decision, terms,
   };
   const advice = {
