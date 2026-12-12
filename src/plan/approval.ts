@@ -6,21 +6,22 @@ import { computePlanDigest, type Plan, type PlanStep } from "./plan.js";
 
 export interface PlanApproval {
   readonly digest: string;
-  readonly steps: readonly { readonly id: string; readonly token: ApprovalToken }[];
+  readonly steps: readonly { readonly id: string; readonly dependsOn: readonly string[]; readonly token: ApprovalToken }[];
 }
 
 type Decision = Omit<CreateApprovalInput, "action" | "contract" | "approvalId">;
 
 export function approvePlan(plan: Plan, decision: Decision): PlanApproval {
   const digest = computePlanDigest(plan);
-  const steps = plan.steps.map(({ id, contract, action }) => ({
-    id, token: createApproval({ ...decision, contract, action }),
+  const steps = plan.steps.map(({ id, contract, action, dependsOn }) => ({
+    id, dependsOn: [...dependsOn], token: createApproval({ ...decision, contract, action,
+      grantedPermissions: contract.requiredPermissions.filter(p => decision.grantedPermissions.includes(p)) }),
   }));
   return { digest, steps };
 }
 
 type Reason = ApprovalRejectionReason | "arguments" | "preconditions" | "target"
-  | "plan_changed" | "invalid_plan" | "step_changed";
+  | "dependencies" | "plan_changed" | "invalid_plan" | "step_changed";
 interface Issue {
   readonly stepId: string | null;
   readonly reason: Reason;
@@ -46,6 +47,9 @@ export function verifyPlanApproval(plan: Plan, approval: PlanApproval, now: stri
       if (!step || !entry || step.id !== entry.id) {
         issues.push({ stepId: step?.id ?? entry?.id ?? null, reason: "step_changed" });
         continue;
+      }
+      if (canonicalizeJson([...step.dependsOn]) !== canonicalizeJson([...entry.dependsOn])) {
+        issues.push({ stepId: step.id, reason: "dependencies" });
       }
       const result = verifyApproval({
         action: step.action, contract: step.contract, approval: entry.token, now,
