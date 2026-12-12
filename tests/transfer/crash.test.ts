@@ -82,3 +82,26 @@ it.each(["H42", "D42"])("recovers a killed intent before %s apply only after fre
     done.close();
   } finally { rmSync(dir, { recursive: true }); }
 }, 20_000);
+
+it("binds each submission and receipt to this order in the drill", () => {
+  const root = mkdtempSync(join(tmpdir(), "relay-drill-"));
+  function complete() {
+    const order = Order.create(mkdtempSync(join(root, "buyer-")));
+    try {
+      order.approve(order.inspect().digest);
+      order.advance();
+      order.advance("lost");
+      order.advance();
+      return { review: order.inspect(), history: order.history(), audit: order.audit() };
+    } finally { order.close(); }
+  }
+  try {
+    const a = complete();
+    const b = complete();
+    const check = (audit: string[]) => checkDrill(a.review, a.history, audit, "D42");
+    expect(check(a.audit)).toEqual([]);
+    expect(check(b.audit)).toContain("submission digest");
+    expect(check(a.audit.map(line => line.replace("North · 10 units", "West · 12 units"))))
+      .toContain("confirmation details");
+  } finally { rmSync(root, { recursive: true }); }
+});
