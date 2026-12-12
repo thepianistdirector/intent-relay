@@ -14,12 +14,12 @@ On December 12 UTC, main remained at dbea7266. The following drafts form a separ
 | Draft | What to verify |
 | --- | --- |
 | [#116](https://github.com/thepianistdirector/intent-relay/pull/116) | Reopen the buyer journal. Reconcile H42 and pause for the higher quote. |
-| [#117](https://github.com/thepianistdirector/intent-relay/pull/117) | Kill each worker after commit. Restart twice and compare independent provider histories. |
+| [#117](https://github.com/thepianistdirector/intent-relay/pull/117) | Stop H42 and D42 before submission and after commit. Restart twice and compare provider histories. |
 | [#118](https://github.com/thepianistdirector/intent-relay/pull/118) | Select status or terms. Reject a stale price proposal. |
 | [#119](https://github.com/thepianistdirector/intent-relay/pull/119) | Ask the local classifier whether to retry. Require a lookup. |
 | [#120](https://github.com/thepianistdirector/intent-relay/pull/120) | Run the buyer CLI and review a corrected ceiling before approval. |
 | [#121](https://github.com/thepianistdirector/intent-relay/pull/121) | Compare read-only module, Fetch and stdio MCP results. |
-| [#122](https://github.com/thepianistdirector/intent-relay/pull/122) | Wait for R42 and keep irreversible cut C42 visible. |
+| [#122](https://github.com/thepianistdirector/intent-relay/pull/122) | Interrupt both release phases. Reconcile R42 and keep irreversible cut C42 visible. |
 | [#123](https://github.com/thepianistdirector/intent-relay/pull/123) | Inspect the offline snapshot and return a proposal without granting authority. |
 
 The targeted crash tests do not cover the complete IR-Q71 matrix. There is no new Tanduna completion or release.
@@ -41,7 +41,7 @@ npm run relay -- demo
 2. **Review the change.** North quotes $14.50 per unit. The total rises from $100 to $145, which exceeds the $120 ceiling by $25. The supplier draft stays paused.
 3. **Decide.** Look for `1 hold · 1 draft` after a fresh approval. In the printed folder compare `status/review.html` with `terms/review.html`. Both capture earlier decisions. The first hides prices. The second can propose a ceiling. Neither can grant permission.
 
-[Make the decision yourself](https://github.com/thepianistdirector/intent-relay/blob/47cc3306bb5e3c8b0ce0560aad6c9bc89db202af/docs/portable-order.md) · [Connect a local client](https://github.com/thepianistdirector/intent-relay/blob/47cc3306bb5e3c8b0ce0560aad6c9bc89db202af/docs/local-clients.md) · [See the recovery rules](docs/continuity.md)
+[Make the decision yourself](https://github.com/thepianistdirector/intent-relay/blob/a13b585cada94fdd94134881f5553aa1a3331ec4/docs/portable-order.md) · [Connect a local client](https://github.com/thepianistdirector/intent-relay/blob/a13b585cada94fdd94134881f5553aa1a3331ec4/docs/local-clients.md) · [See the recovery rules](docs/continuity.md)
 
 **First contribution** · On this branch run `npm test -- tests/transfer/crash.test.ts`. Check the provider counts after the worker dies and restarts twice. Try [one extra failure](docs/continuity.md#review-the-price-change) before proposing a patch. Check [existing work](CONTRIBUTING.md) first.
 

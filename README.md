@@ -10,6 +10,8 @@ Stop and check the receipt. Intent Relay helps developers and operations teams r
 
 ## Try the approval check
 
+Use Node 24 for both exercises. The optional SQLite handoff requires at least 22.13.0 on Node 22. For the main checkout, use the range below.
+
 Requires Node.js `^22.12.0 || ^24.0.0 || >=26.0.0` (the `engines` range in `package.json`).
 
 ```bash
