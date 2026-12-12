@@ -126,9 +126,14 @@ export class Order {
   history() { return { holds: this.#provider.H42.history(), drafts: this.#provider.D42.history() }; }
   audit() { return this.#journal.prepare("SELECT detail FROM events ORDER BY rowid").all().map(r => String(r.detail)); }
 
-  edit(patch: Partial<Terms>, expected = this.inspect().revision): void {
+  edit(patch: Partial<Terms>, expected: number | Review = this.inspect().revision): void {
     this.#change((s, log) => {
-      if (s.revision !== expected) throw new Error("Stale edit");
+      const current = preview(s, this.#time());
+      if (typeof expected === "number" ? s.revision !== expected :
+          current.digest !== expected.digest || current.decision !== expected.decision ||
+          current.pending !== expected.pending || current.confirmed.join() !== expected.confirmed.join()) {
+        throw new Error("Stale edit");
+      }
       if (s.pending || s.confirmed.includes("D42")) throw new Error("Resolve the pending or completed order first");
       if (Object.keys(patch).some(k => !["supplier", "units", "limit"].includes(k))) throw new Error("Invalid edit");
       const terms = { ...s, ...patch };
