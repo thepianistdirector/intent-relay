@@ -43,7 +43,7 @@ export function prepare(r: Review, selection: Selection = "status") {
   const markdown = [
     "# Supplier handoff · v1", "", "Fictional order. Read-only evidence. No permission to write.",
     "", "Confirmed · " + (data.confirmed.join(", ") || "none"),
-    "", r.remedy === "requested" ? "R42 release receipt pending." : r.pending ? r.pending + " outcome unknown." : "No outstanding receipt.",
+    "", r.remedy === "outside" ? "Check R42 with the operator." : r.remedy === "requested" ? "R42 release receipt pending." : r.pending ? r.pending + " outcome unknown." : "No outstanding receipt.",
     "", advice[r.decision],
     ...(terms ? ["", `${terms.supplier} · ${terms.units} units at ${usd(terms.unitPriceCents)} each`,
       "", "Buyer limit · " + usd(terms.limitCents) + " per unit.",

@@ -1,6 +1,6 @@
 import { validateOperationContract, type ProposedAction, type OperationContract } from "../contracts/index.js";
 
-export type Remedy = "cut" | "requested" | "released";
+export type Remedy = "outside" | "cut" | "requested" | "released";
 
 export const releaseRequest: OperationContract = {
   id: "inventory.request_release", service: "inventory", version: "1",
@@ -27,6 +27,9 @@ export function releaseAction(order: string): ProposedAction {
 }
 
 export function remedyText(remedy: Remedy): string {
+  if (remedy === "outside") {
+    return "Outside release activity on H42. Stop and ask an operator to verify R42 before treating the hold as active.";
+  }
   const status = {
     cut: "Supplier unavailable. H42 is still held. Review a local release request with inventory:release. Approve it separately before requesting R42.",
     requested: "Release requested. H42 release unconfirmed. Check R42 before any further action.",

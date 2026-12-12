@@ -69,7 +69,7 @@ function evidence(input: unknown): Evidence {
   const packet = input as Evidence;
   const { decision, confirmed, uncertain, selection, terms } = packet;
   if (packet.remedy != null) {
-    if (!["cut", "requested", "released"].includes(packet.remedy) || decision !== "operator" ||
+    if (!["outside", "cut", "requested", "released"].includes(packet.remedy) || decision !== "operator" ||
         confirmed.join() !== "H42" || uncertain !== null) fail();
   } else if (decision === "operator") fail();
   if (!["operator", "lookup", "price", "approve", "ready", "complete"].includes(decision) ||

@@ -27,7 +27,10 @@ export function checkDrill(
   let previous = -1;
   for (const key of ["H42", "D42"]) {
     const sent = audit.findIndex(line => line.includes(key + " submitting"));
-    const confirmed = audit.findIndex(line => line.includes(key + " confirmed by "));
+    if (audit.filter(line => line.includes(key + " confirmed by ")).length !== 1) failures.push("confirmation count");
+    const source = key === interrupted ? "lookup" : "receipt";
+    const confirmed = audit.findIndex(line => line.includes(key + " confirmed by " + source + " ·"));
+    if (confirmed < 0) failures.push("confirmation source");
     if (sent <= previous || confirmed <= sent || (key === interrupted && confirmed !== reconciled)) {
       failures.push("event order");
     }

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { Provider } from "../../src/transfer/providers.js";
 import { expect, it, vi } from "vitest";
-import { Order } from "../../src/transfer/order.js";
+import { Order, readReview } from "../../src/transfer/order.js";
 import { advise, operate, suggestLimit } from "../../src/transfer/assistant.js";
 import { prepare } from "../../src/transfer/packet.js";
 
@@ -82,6 +82,19 @@ it("refuses a draft against a historical receipt after an outside release", () =
     inventory.record(order.inspect().id, "requested");
     inventory.record(order.inspect().id, "released");
     expect(() => order.advance()).toThrow(/active reservation/i);
+    expect(() => order.simulateCut()).toThrow(/operator/i);
+    const reopened = new Order(dir);
+    try {
+      for (const buyer of [order, reopened]) {
+        const review = buyer.inspect();
+        expect(review.decision).toBe("operator");
+        expect(review.summary).toMatch(/outside/i);
+        expect(review.summary).not.toMatch(/C42|still held/);
+        expect(prepare(review, "terms").proposal).toBeNull();
+        expect(advise(prepare(review).data, "retry").action).toBe("operator");
+        expect(() => buyer.simulateCut()).toThrow();
+      }
+    } finally { reopened.close(); }
     expect(order.history().drafts).toHaveLength(0);
   } finally { inventory.close(); order.close(); rmSync(dir, { recursive: true }); }
 });
@@ -96,6 +109,7 @@ it.each(["requested", "released"] as const)("reconciles a crash after provider r
     const digest = order.inspect().digest;
     order.approveRelease(digest, ["inventory:release"]);
     if (event === "released") order.requestRelease(digest);
+    const peer = new Order(dir);
     const record = Provider.prototype.record;
     const interruption = vi.spyOn(Provider.prototype, "record").mockImplementation(function (
       this: Provider, id, action,
@@ -107,6 +121,10 @@ it.each(["requested", "released"] as const)("reconciles a crash after provider r
       expect(() => event === "requested" ? order.requestRelease(digest) : order.simulateRelease())
         .toThrow(/interrupted/);
     } finally { interruption.mockRestore(); order.close(); }
+    try {
+      expect(() => prepare(peer.inspect())).toThrow(/reconcile R42/);
+      expect(() => peer.simulateCut()).toThrow(/reconcile R42/);
+    } finally { peer.close(); }
     for (let i = 0; i < 2; i++) {
       const resumed = new Order(dir);
       try {
@@ -117,4 +135,26 @@ it.each(["requested", "released"] as const)("reconciles a crash after provider r
       } finally { resumed.close(); }
     }
   } finally { rmSync(dir, { recursive: true }); }
+});
+
+it("keeps outside release evidence visible in the journal after reopening", () => {
+  const dir = mkdtempSync(join(tmpdir(), "outside-"));
+  const order = Order.create(dir);
+  const inventory = new Provider(dir, "H42");
+  try {
+    order.approve(order.inspect().digest);
+    order.advance();
+    const id = order.inspect().id;
+    inventory.record(id, "requested");
+    inventory.record(id, "released");
+    for (let i = 0; i < 2; i++) {
+      const buyer = new Order(dir);
+      try {
+        expect(buyer.inspect().decision).toBe("operator");
+        expect(readReview(dir).decision).toBe("operator");
+        expect(buyer.audit().filter(line => line.includes("Outside release"))).toHaveLength(1);
+        expect(buyer.history().drafts).toHaveLength(0);
+      } finally { buyer.close(); }
+    }
+  } finally { inventory.close(); order.close(); rmSync(dir, { recursive: true }); }
 });
