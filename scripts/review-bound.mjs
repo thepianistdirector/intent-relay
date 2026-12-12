@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+// Offline compatibility fixtures for the former packet contract. No network client.
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { requireValid as guard, validate } from "./review-policy.mjs";
@@ -86,7 +86,7 @@ async function lineage(api, record, live) {
   }
 }
 
-// Called only by issue_comment on the default branch. Nothing from the pull is executed.
+// The injected API is a test double. The deployed reader lives under .github.
 export async function consume(event, run, api, policy) {
   const { repository, comment, issue } = event;
   guard(issue.pull_request && owner(comment.user, repository) && number(comment.id) &&
@@ -141,33 +141,7 @@ export async function preflight(repository, pr, api, policy) {
   return "PREFLIGHT";
 }
 
-async function github(path, payload) {
-  const token = process.env.GH_TOKEN;
-  const result = await fetch("https://api.github.com/repos/" + repo + (path ? "/" + path : ""), {
-    method: payload ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(15000),
-    headers: { Accept: "application/vnd.github+json", "Content-Type": "application/json",
-      ...(token && { Authorization: "Bearer " + token }) },
-    ...(payload && { body: JSON.stringify(payload) }),
-  });
-  guard(result.ok, "GitHub response " + result.status);
-  return result.json();
-}
-
-async function main() {
-  const policy = JSON.parse(readFileSync(new URL("../.github/review-models.json", import.meta.url), "utf8"));
-  const env = process.env;
-  if (process.argv[2] === "preflight") {
-    return preflight(await github(""), Number(process.argv[3]), github, policy);
-  }
-  guard(process.argv[2] === "consume" && env.GITHUB_EVENT_NAME === "issue_comment" &&
-    env.GITHUB_REPOSITORY === repo && env.GH_TOKEN, "event");
-  return consume(JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")),
-    { sha: commit(env.GITHUB_SHA), id: Number(env.GITHUB_RUN_ID) }, github, policy);
-}
-
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().then(mode => console.log(mode + " evidence checked.")).catch(() => {
-    console.error("Review evidence unavailable or invalid. Stop before audit or integration.");
-    process.exitCode = 1;
-  });
+  console.error("This packet format is retired. See docs/review-bound.md for the read-only preflight.");
+  process.exitCode = 1;
 }

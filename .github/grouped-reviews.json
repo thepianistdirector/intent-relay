@@ -1,0 +1,110 @@
+{
+  "repository": "thepianistdirector/intent-relay",
+  "pulls": {
+    "110": {
+      "reviewed": "47553b0f8163e02023fc218d6a255d680853c74d",
+      "base": "dbea7266b3f8e6c21cd9730d344e8c3da0f37c30",
+      "digest": "d328f8cb797e69dc6f0d734b226329a6729cb0c22d22d2c90cd9443a4c7b8dd6",
+      "opus": "APPROVE",
+      "astra": "CLEAR",
+      "round": 3,
+      "candidate": "47553b0f8163e02023fc218d6a255d680853c74d"
+    },
+    "111": {
+      "reviewed": "b9251ee109d99dcbbe2414e28a19b722fafb235f",
+      "base": "dbea7266b3f8e6c21cd9730d344e8c3da0f37c30",
+      "digest": "32d009181708124101fdc400be91ff44c153463061ae7132c9fb26353bb6c11e",
+      "opus": "APPROVE",
+      "astra": "CLEAR",
+      "round": 3,
+      "candidate": "b9251ee109d99dcbbe2414e28a19b722fafb235f"
+    },
+    "112": {
+      "reviewed": "ddb0bcfcd6c2e653dbd243e9830107eff06c6395",
+      "base": "dbea7266b3f8e6c21cd9730d344e8c3da0f37c30",
+      "digest": "48fe91827063bb6f960988161f130e94e49379487c618d133c45f3da371bf1a2",
+      "opus": "APPROVE",
+      "astra": "FINDINGS",
+      "round": 3,
+      "candidate": "9ad3bee61a7d0e9541736b2d0726beb71b1717a5"
+    },
+    "113": {
+      "reviewed": "a34a1809532f8c5eddbf2b7af34966e75ff9e13f",
+      "base": "dbea7266b3f8e6c21cd9730d344e8c3da0f37c30",
+      "digest": "539821123d6ebe8611f46f828dd17175bd71d52c66763c5b338671f8ee5f55af",
+      "opus": "APPROVE",
+      "astra": "FINDINGS",
+      "round": 3,
+      "candidate": "09764a1d7e3dab13447ff4c839d48492a583e5b3"
+    },
+    "114": {
+      "reviewed": "b7eae2bfcab4ea881578925230ee61cb9dd28454",
+      "base": "dbea7266b3f8e6c21cd9730d344e8c3da0f37c30",
+      "digest": "6b1b0f8cfdc66d6943d78717d8f5bb936e59ddcc2429f2cfac10cf95d7341971",
+      "opus": "APPROVE",
+      "astra": "FINDINGS",
+      "round": 3,
+      "candidate": "e875b39d7f91162777eac59962ef0ca65aff4b49"
+    },
+    "115": {
+      "reviewed": "842f7014c622bbd11da71a97b19c179606450861",
+      "base": "dbea7266b3f8e6c21cd9730d344e8c3da0f37c30",
+      "digest": "542d632409e6d85b0b8d8c3ebf93f3e4bce52c15c5d19c42083bd40c6ac4b864",
+      "opus": "APPROVE",
+      "astra": "FINDINGS",
+      "round": 3,
+      "candidate": "9a3ac9ea66ddc6551a0bbdc974e61a4b86a12954"
+    },
+    "116": {
+      "reviewed": "6d637bc9de45b11ba289ed7e3cc784d052b2139c",
+      "base": "dbea7266b3f8e6c21cd9730d344e8c3da0f37c30",
+      "digest": "9b33a0ffeb35ef39407cbf0381cf3a58191cdf2c93f5ac33e5973c3b5d8d3b51",
+      "opus": "APPROVE",
+      "astra": "FINDINGS",
+      "round": 3,
+      "candidate": "a5e0bdf029ab793d62a3138dac307afbd4e81b83"
+    },
+    "117": {
+      "reviewed": "bebff57d2f52d8fbe5b512066c826260ba9a0906",
+      "base": "d738750add85a6c4f9bec5625829443d3d2a5575",
+      "digest": "8176750d24b807fce8a964c96a98d5e8c8c4db124b4a311892ba3741b82581eb",
+      "opus": "APPROVE",
+      "astra": "FINDINGS",
+      "round": 3,
+      "candidate": "6bcdcb8d9e0590b157bfeb2852de1d3f83c422a5"
+    },
+    "121": {
+      "reviewed": "54623f23508e63524fb58e75795657410ac48fa6",
+      "base": "1d4c7936f0f4b5c20cbbdb72ff4f19fdaa14b66d",
+      "digest": "e601a486b460bf3d66ad5bcd1d63d86097b2a304baa7da3620e89641f289235d",
+      "opus": "APPROVE",
+      "astra": "FINDINGS",
+      "round": 3,
+      "candidate": "16f7654d87439a6b71fc4d3f1a74b70af85fdddd"
+    },
+    "122": {
+      "reviewed": "f78a464602baf68de3f61c9341eea551e255251a",
+      "base": "67c6d70e7bacf81b427255b6c33cb2a4d40129c1",
+      "digest": "ff1b88d40c2ff3c09fed9c60444fcc04a3bae1d7abe40be21f84df21e1d229fb",
+      "opus": "APPROVE",
+      "astra": "FINDINGS",
+      "round": 3,
+      "candidate": "edc1d18fec3052512eccfb32a505a03a38f41946"
+    }
+  },
+  "sources": {
+    "1": {
+      "opus": "b7ebf27aed6c184c867cb19afb83fa501d811235f99ba6bb01e944215dbcb729",
+      "astra": "d5b18f59705b9c5ba3d951a835ef3e69da9e5796447da4b0eeb2ef571f5ed5f4"
+    },
+    "2": {
+      "opus": "ca03916325deafdce8b5881be969f855ed334da0170ec3679cd4f35329568868",
+      "astra": "d1eaa2780dbb13fd730bfd55d1b47f80c721c9872f2d6b993088608badb45070"
+    },
+    "3": {
+      "opus": "cf2909463d5588310515125d24b59d2b88dfd7292e4990d0e91d982a59af93bc",
+      "astra": "bc6f4dd30752a7b0b3225bf4468dea8f009a1edc6ecf515ed791b9ca33a23993"
+    }
+  },
+  "quotaEvidence": "318b494cddb735abd7b139f60b50ae4f143233beec88ee5442ec89c7924f4ab1"
+}

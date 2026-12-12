@@ -1,40 +1,52 @@
-# Verify review evidence
+# Verify review evidence before integration
 
-The owner records a decision on the pull request. GitHub authenticates the account. The owner must check the original model identities, runtime effort, findings and evidence before attesting to them. A digest identifies a private report. It cannot establish the truth of the report. Keep reports, personal details, credentials and session links out of public records.
+The repository owner verifies the original reports, actual authorship, effort and results privately. A digest identifies a record. GitHub can verify the account and revision, but cannot prove the contents of a private report. Keep reports, personal details, session links and credentials out of comments.
 
-## Before an audit
+## Before spending a review round
 
-The workflow must already be installed and active on the default branch. A candidate change cannot authorize itself. A new comment from the repository owner starts the consumer. Use the exact first line `/review-bound-v1` followed by a newline and one compact object produced by `JSON.stringify`. The latest owner record must still match the event when the check finishes. Edits and deletions invalidate evidence. Supply a fresh record after any change.
-
-For a launch plan, use mode `PREFLIGHT` and name the proposed reviewers. Wait for the trusted workflow to finish. From a trusted default-branch checkout, run the read-only command below with the actual PR number.
+1. Work from a trusted checkout of the deployed default branch. A draft cannot install its own reader. Stop if the reader is absent.
+2. Check the PR description for one exact `Built-by: <model>` and one `Built-by-effort: <effort>` line. The head commit must have the same single builder marker. Any commit effort marker must agree. Use `gpt-6.3-astra` at `high` or `xhigh`. Opus and eligible Neon IDs use `high`. Preserve old identities literally. Generic attribution, aliases and the medium Neon variant cannot establish eligibility.
+3. The owner records a plan using the common fields below plus `kind` = `preflight`, `verdict` = `PREFLIGHT` and `reviewers` = an ordered pair of exact `model@effort` strings. Wait for the owner comment run. The single gate must remain blocked with a failure describing that exact preflight receipt. A plan grants no approval.
+4. Run the read-only command with the real PR number and actual roles. This example uses a fictional PR number.
 
 ```sh
-node scripts/review-bound.mjs preflight <PR-number>
+node .github/review-preflight.cjs 41 gpt-6.3-astra@high claude-opus-5-5@high gemini-4-neon@high
 ```
 
-Stop on any failure. The command checks the active workflow, owner plan, exact revision, supported model families and successful receipt delivery through the same consumer. The separate `review-bound/preflight` status cannot count as a review. The command never launches reviewers.
+The command uses existing GitHub CLI access and GET requests. It checks the deployed files, active workflow, owner access, latest plan, independent families, open PR, integration parents, current status producer and matching owner-triggered run. Stop on failure or a changed revision. It never starts a review. For an unmarked non-owner contribution use `external` as the author and omit author effort. Only ordinary review is available to external contributors.
 
-## Record format
+## Owner comments
 
-Use exactly these common fields.
+Start a PR conversation comment with `<!-- review-bound v1 -->` followed by one fenced `json` object. Use JSON.stringify with optional indentation. Use original account comments only. Keep the record immutable. Write objections as new records with the actual reviewer and verdict. Edits, deletions, duplicate keys, malformed records or missing evidence can block verification. Never remove objections.
 
-| Field | Value |
+| Common fields | Required value |
 | --- | --- |
-| `repo`, `pr`, `authorId` | Full repository name, PR number and numeric GitHub PR author ID |
-| `target`, `base`, `head`, `mergeBase` | Target branch, current target tip, PR tip and actual common ancestor, with full commit IDs |
-| `author` | Exact `model` and `effort` from the execution record. The head commit must have a single matching `Built-by: <model>` line |
-| `mode` | `PREFLIGHT`, `APPROVE` or `BUILDER_FIXED` |
+| `repo`, `pull_number`, `author_id` | Full repository name, numeric PR number and numeric PR author ID |
+| `target`, `target_sha` | Branch name and live target tip, even for a stack |
+| `head_sha`, `base_sha` | Reviewed head and its merge base with the live target, both full Git commit IDs |
+| `pr_body_sha256` | Lowercase SHA-256 of the trimmed UTF-8 description for that revision |
+| `author_model`, `author_effort` | Verified author declaration |
+| `round`, `verdict` | Integer 1 through 3 and actual outcome |
 
-Use the trusted model map and exact effort `high` or, for Astra, `xhigh`. The medium Gemini variant is ineligible. Author and reviewers must represent three different families. Never convert generic or historical attribution into a newer ID. Missing evidence blocks the check. Leave past records and quest contracts intact.
+An ordinary review adds `reviewer_model`, `effort`, `review_id` (distinct full lowercase SHA-256 of the receipt) and `findings` (an empty array for approval). Two current `APPROVE` records must represent separate families outside the author's family. A later objection withdraws that family's vote. A new plan starts a fresh check. PR text never supplies votes.
 
-* **PREFLIGHT** adds `reviewers`, a pair of objects with `model` and `effort`.
-* **APPROVE** adds `reviewers` with those fields plus `head`, `mergeBase`, `verdict` and `evidence` for each. Both independent verdicts must be `APPROVE` for this revision.
-* **BUILDER_FIXED** adds `rounds` and `fixes`. This route records corrections after the third round. It grants no reviewer approval.
+## Pinned historical evidence
 
-Each of the three ordered rounds has `round`, `head`, `mergeBase`, `opus` and `astra`. Each report contains `model`, `effort`, `verdict`, `evidence` and `findings` (an array of unique, round-qualified identifiers). Preserve the exact Opus technical verdict (`APPROVE`, `CHANGES`, `NEEDS_EVIDENCE`) and Astra supplementary outcome (`CLEAR`, `FINDINGS`, `UNVERIFIED`). Identify every gap. The consumer checks ancestry, builder attribution and a changed tree after R3.
+The repository [archive](../.github/grouped-reviews.json) is separate from the [model registry](../.github/review-models.json). Its exact candidates, reviewed parents, bases, outcomes, per-round report hashes, evidence and quota digests restrict the historical Neon interruption. An empty archive grants nothing. The policy PR is excluded. Never infer an outage from a missing reviewer or recast a historical identity.
 
-Provide one fix for every finding. Include `finding`, `reviewed` (its round SHA), `head` (the corrected SHA), `correction`, `command`, `before` and `after`. Each test result needs the actual `exit` code, a short public-safe `output` and `evidence`. Use distinct full lowercase SHA-256 digests of the supporting records. The same regression command must fail before and pass after the correction. The consumer treats commands as text. See [the executable fixtures](../tests/review-bound.test.ts) for the exact structures.
+Use separate original owner records for Opus technical evidence and Astra supplementary evidence in that order. Set each `review_id` to its corresponding source digest. The final owner record uses the common fields for the current revision, round 3, `mode` = `neon-quota-outage`, `evidence_sha256` and `quota_evidence_sha256`. Omit reviewer fields. Supply full digests. An intervening or later withdrawal invalidates the sequence.
 
-## Integration boundary
+* **Unchanged candidate.** Opus must have approved the pinned head and Astra must have reported `CLEAR`. Both records need the same current body digest and `evidence_sha256`, with empty findings. Use `kind` = `grouped_review`, `verdict` = `RECORDED` and numeric comment IDs `technical` and `supplementary`. The supplemental result never votes.
+* **Corrected candidate.** Use `kind` = `builder_correction`, `verdict` = `BUILDER_FIXED`, `reviewed_parent`, `checks`, `check_run_id`, `rounds` and `fixes`. Despite its field name, `check_run_id` is the Actions workflow run ID. The active repository CI workflow must have completed successfully for this PR and corrected head in the same repository. The commit must have exactly one parent, the pinned reviewed revision, with a different tree.
 
-Only default-branch code and policy run with status access. The workflow ignores PR descriptions and never checks out candidate code. It verifies both parents of the GitHub test merge and posts `review-bound` on that integration SHA so a changed base cannot inherit a previous result. Check the status description to distinguish approval evidence from correction evidence. Ordinary CI, independent approvals, Gauntlet and any additional project requirements remain separate. An absent status blocks integration.
+Each of the three ordered rounds contains `round`, `head_sha`, `base_sha`, `technical` and `supplementary`. The last two are IDs of actual owner comments on this PR. Both records in each round must agree on the historical description digest. Preserve Opus outcomes (`CHANGES`, `NEEDS_EVIDENCE`, `APPROVE`) and Astra outcomes (`FINDINGS`, `CLEAR`). Unverified results block this path. The final technical result must be `APPROVE` on the reviewed parent. Use unique round-qualified finding IDs.
+
+Supply exactly one fix for every finding across all six records. Include `id`, `finding`, `reviewed` (that finding's commit), `head` (the corrected commit), `correction`, `test` (the same regression command), distinct `before` and `after` observations, positive `before_exit`, zero `after_exit` and distinct full `before_sha256` and `after_sha256` evidence digests. Commands remain text. A correction alone supplies no approval.
+
+## Trusted execution
+
+The [reader](../.github/review-bound.cjs) adapts [Build Commons at 83ac4e3](https://github.com/thepianistdirector/build-commons/tree/83ac4e327a241276479d77bacda5b25272d54f85/.github). The default branch handles PR conversation events and completed CI or metadata notifications. The PR edit notification has no permissions or checkout. The reader loads only its own trusted revision and reads live GitHub data. It never executes candidate code or consumes artifacts.
+
+Intent Relay retains its integration binding. The only write is a single definitive `review-bound` status on the verified test merge of the live target and head. A missing or stale result blocks integration. The old `/review-bound-v1` packet CLI is retired. Historical fixture tests remain offline. Independent approvals, CI, Gauntlet and repository protections still apply.
+
+Run `npm test -- tests/grouped-reviews.test.ts tests/review-preflight.test.ts tests/review-bound.test.ts` to exercise both evidence paths and the launch check with in-memory GitHub fixtures.
