@@ -14,6 +14,10 @@ import {
   HOLD_RESERVATION_CONTRACT,
   SUPPLIER_ORDER_CONTRACTS,
 } from "../src/examples/supplier-order-contracts.js";
+import {
+  NOTIFICATION_CONTRACTS,
+  POST_SLACK_NOTIFICATION_CONTRACT,
+} from "../src/examples/notification-contracts.js";
 
 describe("W1-T1 operation contracts", () => {
   it("validates all canonical supplier-order contracts and marks supplier email non-compensatable", () => {
@@ -375,6 +379,112 @@ describe("W1-T1 approval binding", () => {
     expect(insufficient.valid).toBe(false);
     if (!insufficient.valid) {
       expect(insufficient.reason).toBe("missing_permissions");
+    }
+  });
+});
+
+describe("IR-Q01 notification contract", () => {
+  const baseAction: ProposedAction = {
+    operationId: POST_SLACK_NOTIFICATION_CONTRACT.id,
+    target: { service: "notifications", resourceType: "slack_webhook", resourceId: "hook-ops-alerts" },
+    args: {
+      recipient: "ops-oncall",
+      channel: "#ops-alerts",
+      message: "Production deploy finished: v1.2.3",
+    },
+    preconditions: {
+      webhookEndpoint: "https://hooks.slack.com/services/T00/B00/secret",
+      messageDigest: "sha256:9f2c0000",
+    },
+  };
+
+  const approve = () =>
+    createApproval({
+      contract: POST_SLACK_NOTIFICATION_CONTRACT,
+      action: baseAction,
+      approvedBy: "release-captain",
+      approvedAt: "2026-12-08T14:00:00.000Z",
+      expiresAt: "2026-12-08T14:30:00.000Z",
+      grantedPermissions: ["slack:notify:send"],
+    });
+
+  const verify = (action: ProposedAction) =>
+    verifyApproval({
+      contract: POST_SLACK_NOTIFICATION_CONTRACT,
+      action,
+      approval: approve(),
+      now: "2026-12-08T14:05:00.000Z",
+    });
+
+  it("validates the canonical notification contract and refuses compensation for an irreversible post", () => {
+    for (const contract of NOTIFICATION_CONTRACTS) {
+      const validation = validateOperationContract(contract);
+      expect(validation.valid, `${contract.id}: ${validation.errors.join("; ")}`).toBe(true);
+    }
+    expect(POST_SLACK_NOTIFICATION_CONTRACT.reversibility).toBe("irreversible");
+    expect(POST_SLACK_NOTIFICATION_CONTRACT.phases.commit.supported).toBe(true);
+    expect(POST_SLACK_NOTIFICATION_CONTRACT.phases.compensate.supported).toBe(false);
+    expect(POST_SLACK_NOTIFICATION_CONTRACT.phases.reconcile.strategy).toBe("manual_operator_check");
+  });
+
+  it("rejects a notification contract that claims the post can be rolled back", () => {
+    const dishonest: OperationContract = {
+      ...POST_SLACK_NOTIFICATION_CONTRACT,
+      phases: {
+        ...POST_SLACK_NOTIFICATION_CONTRACT.phases,
+        compensate: {
+          supported: true,
+          description: "Pretend we can unsend an external chat message",
+        },
+      },
+    };
+    const result = validateOperationContract(dishonest);
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((e) => e.toLowerCase().includes("irreversible"))).toBe(true);
+  });
+
+  it("binds the approval to recipient, channel and message, failing when any mutates", () => {
+    expect(verify(baseAction).valid).toBe(true);
+
+    const changedRecipient = verify({ ...baseAction, args: { ...baseAction.args, recipient: "ops-night" } });
+    expect(changedRecipient.valid).toBe(false);
+    if (!changedRecipient.valid) {
+      expect(changedRecipient.reason).toBe("digest_mismatch");
+    }
+
+    const changedChannel = verify({ ...baseAction, args: { ...baseAction.args, channel: "#deployments" } });
+    expect(changedChannel.valid).toBe(false);
+    if (!changedChannel.valid) {
+      expect(changedChannel.reason).toBe("digest_mismatch");
+    }
+
+    const changedMessage = verify({
+      ...baseAction,
+      args: { ...baseAction.args, message: "Production deploy finished: v1.2.4" },
+    });
+    expect(changedMessage.valid).toBe(false);
+    if (!changedMessage.valid) {
+      expect(changedMessage.reason).toBe("digest_mismatch");
+    }
+  });
+
+  it("binds the approval to the webhook endpoint and message digest preconditions", () => {
+    const changedEndpoint = verify({
+      ...baseAction,
+      preconditions: { ...baseAction.preconditions, webhookEndpoint: "https://hooks.slack.com/services/T00/B00/other" },
+    });
+    expect(changedEndpoint.valid).toBe(false);
+    if (!changedEndpoint.valid) {
+      expect(changedEndpoint.reason).toBe("digest_mismatch");
+    }
+
+    const changedDigest = verify({
+      ...baseAction,
+      preconditions: { ...baseAction.preconditions, messageDigest: "sha256:00000000" },
+    });
+    expect(changedDigest.valid).toBe(false);
+    if (!changedDigest.valid) {
+      expect(changedDigest.reason).toBe("digest_mismatch");
     }
   });
 });
