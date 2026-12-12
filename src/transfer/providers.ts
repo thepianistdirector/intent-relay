@@ -21,6 +21,23 @@ export class Provider {
     if (create) this.#db.exec("CREATE TABLE effects (id TEXT PRIMARY KEY, receipt TEXT NOT NULL)");
   }
 
+  find(order: string): Receipt | undefined {
+    const row = this.#db.prepare("SELECT receipt FROM effects WHERE id = ?").get(order);
+    return row && JSON.parse(String(row.receipt));
+  }
+
+  apply(receipt: Receipt): void {
+    if (receipt.key !== this.key) throw new Error("Wrong provider");
+    const body = canonicalizeJson(receipt);
+    this.#db.prepare("INSERT INTO effects VALUES (?, ?) ON CONFLICT(id) DO NOTHING").run(receipt.order, body);
+    const saved = this.find(receipt.order);
+    if (!saved || canonicalizeJson(saved) !== body) throw new Error("Provider key conflict");
+  }
+
+  history(): Receipt[] {
+    return this.#db.prepare("SELECT receipt FROM effects ORDER BY rowid").all().map(r => JSON.parse(String(r.receipt)));
+  }
+
   // Independent fictional provider records. A request alone never proves release.
   record(order: string, event: "requested" | "released"): void {
     if (this.key !== "H42" || !this.find(order)) throw new Error("Missing hold");
@@ -37,23 +54,6 @@ export class Provider {
     if (!events.length) return null;
     if (!events.some(row => row.event === "requested")) throw new Error("Missing request");
     return events.some(row => row.event === "released") ? "released" : "requested";
-  }
-
-  find(order: string): Receipt | undefined {
-    const row = this.#db.prepare("SELECT receipt FROM effects WHERE id = ?").get(order);
-    return row && JSON.parse(String(row.receipt));
-  }
-
-  apply(receipt: Receipt): void {
-    if (receipt.key !== this.key) throw new Error("Wrong provider");
-    const body = canonicalizeJson(receipt);
-    this.#db.prepare("INSERT INTO effects VALUES (?, ?) ON CONFLICT(id) DO NOTHING").run(receipt.order, body);
-    const saved = this.find(receipt.order);
-    if (!saved || canonicalizeJson(saved) !== body) throw new Error("Provider key conflict");
-  }
-
-  history(): Receipt[] {
-    return this.#db.prepare("SELECT receipt FROM effects ORDER BY rowid").all().map(r => JSON.parse(String(r.receipt)));
   }
 
   close(): void { this.#db.close(); }
