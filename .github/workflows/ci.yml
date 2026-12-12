@@ -45,3 +45,6 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      - name: Validate example contracts and failure scenarios
+        run: npm run check-catalog

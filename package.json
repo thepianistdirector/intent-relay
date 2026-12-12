@@ -9,6 +9,7 @@
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
+    "check-catalog": "tsc --noEmit false --outDir dist/catalog --rootDir . && node scripts/check-catalog.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "hygiene": "node scripts/check-repo-hygiene.mjs"
