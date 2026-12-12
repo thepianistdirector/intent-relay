@@ -91,3 +91,23 @@ it.each(["applied", "absent"] as const)("refuses a definitive %s result on unres
   writeFileSync(path, text.join("\n"));
   expect(() => log.read()).toThrow(InvalidTransition);
 });
+
+it("never rewrites invalid UTF-8 bytes in a published prefix", () => {
+  const log = new RunLog(path);
+  const bytes = Buffer.from(JSON.stringify({ ...sending, detail: "bad-byte" }) + "\n");
+  bytes[bytes.indexOf("bad-byte")] = 0xff;
+  writeFileSync(path, bytes);
+  expect(() => log.append({ ...sending, state: "ambiguous" })).toThrow();
+  expect(readFileSync(path)).toEqual(bytes);
+  expect(() => log.read()).toThrow();
+});
+
+it.each(["ambiguous", "waiting"] as const)("rejects receipt evidence on %s during append and replay", state => {
+  const log = new RunLog(path);
+  log.append(sending);
+  if (state === "waiting") log.append({ ...sending, state: "ambiguous" });
+  const bad = { ...sending, state, evidence: { kind: "receipt", ref: "H42" } } as const;
+  expect(() => log.append(bad)).toThrow(InvalidTransition);
+  appendFileSync(path, JSON.stringify(bad) + "\n");
+  expect(() => log.read()).toThrow(InvalidTransition);
+});

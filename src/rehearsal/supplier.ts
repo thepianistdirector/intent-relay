@@ -40,6 +40,7 @@ export class Rehearsal {
   #stockReads = 0;
   #edited = false;
   #lookupUnavailable = false;
+  #draftRefused = false;
 
   constructor(log: RunLog, now = Date.now) {
     if (log.read().events.length) throw new Error("Use an empty log for each rehearsal");
@@ -126,6 +127,7 @@ export class Rehearsal {
     if (line === "preview") return this.#preview();
     if (line === "undo") return this.#undo();
     if (line === "retry") return this.#retry();
+    if (this.#phase === "ambiguous") return "Hold outcome ambiguous. Use retry to check H42. Do not resend.";
     if (this.#phase !== "review") return `Order is ${this.#phase}. Inspect audit. Start a new session for another order.`;
     if (line.startsWith("edit")) {
       const match = /^edit ([1-9]|[1-4][0-9]|50) (north|west)$/.exec(line);
@@ -181,15 +183,17 @@ export class Rehearsal {
   #send(mode?: string): string {
     const detail = `${holdKey} · ${this.#qty} × ${sku} at ${warehouse}`;
     this.#log.append({ step: "hold", state: "sending", evidence: null, detail });
+    // An interrupted append can leave the provider ahead of the published log.
+    this.#phase = "ambiguous";
+    this.#draftRefused = mode === "refused";
     const hold = this.#reservations.hold(sku, this.#qty, holdKey, 1);
     if (mode === "lost" || mode === "unknown") {
-      this.#phase = "ambiguous";
       this.#lookupUnavailable = mode === "unknown";
       this.#log.append({ step: "hold", state: "ambiguous", evidence: null, detail: "Timeout after send" });
       return "Hold outcome unknown. Draft paused. Use retry to check H42 before any write.";
     }
     this.#log.append({ step: "hold", state: "committed", evidence: { kind: "receipt", ref: hold.id } });
-    return this.#prepare(hold, mode === "refused");
+    return this.#prepare(hold, this.#draftRefused);
   }
 
   #retry(): string {
@@ -198,6 +202,10 @@ export class Rehearsal {
       return this.#blocker() ?? this.#run();
     }
     if (this.#phase !== "ambiguous") return "No safe retry pending. Inspect audit.";
+    const { states, events } = this.#log.read();
+    if (states.get("hold") === "sending") {
+      this.#log.append({ step: "hold", state: "ambiguous", evidence: null, detail: "Interrupted confirmation" });
+    }
     const hold = this.#lookupUnavailable ? undefined : this.#reservations.findByKey(holdKey);
     if (!hold) {
       this.#phase = "waiting";
@@ -205,9 +213,15 @@ export class Rehearsal {
       this.#log.append({ step: "hold", state: "waiting", evidence: null, detail });
       return detail;
     }
-    this.#log.append({ step: "hold", state: "committed", detail: "Found H42 after timeout",
-      evidence: { kind: "reconcile", result: "applied", ref: hold.id } });
-    return "Found H42. No second hold. " + this.#prepare(hold, false);
+    if (states.get("hold") === "committed") {
+      // A sync failure can leave the confirmation visible. Reuse it only after a matching lookup.
+      const confirmation = events.find(e => e.step === "hold" && e.state === "committed");
+      if (confirmation?.evidence?.ref !== hold.id) throw new Error("Conflicting H42 evidence. Ask an operator.");
+    } else {
+      this.#log.append({ step: "hold", state: "committed", detail: "Found H42 after timeout",
+        evidence: { kind: "reconcile", result: "applied", ref: hold.id } });
+    }
+    return "Found H42. No second hold. " + this.#prepare(hold, this.#draftRefused);
   }
 
   #prepare(hold: Hold, refused: boolean): string {

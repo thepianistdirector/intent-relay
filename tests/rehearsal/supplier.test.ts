@@ -148,3 +148,38 @@ it.each(["write", "sync"])("keeps approval unusable after the decision record fa
   session.command("approve");
   expect(session.command("run")).toContain("Prepared");
 });
+
+it.each(["write", "sync"])("reconciles a hold when its confirmation fails at %s", failure => {
+  const dir = mkdtempSync(join(tmpdir(), "relay-hold-"));
+  dirs.push(dir);
+  let failed = false;
+  let confirming = false;
+  function interrupt() {
+    if (!failed && confirming) {
+      failed = true;
+      throw new Error("hold interrupted");
+    }
+  }
+  const log = new RunLog(join(dir, "events"), (fd, text) => {
+    const last = JSON.parse(text.trimEnd().split("\n").at(-1)!);
+    confirming = last.step === "hold" && last.state === "committed";
+    if (failure === "write") interrupt();
+    writeFileSync(fd, text);
+  }, fd => {
+    if (failure === "sync") interrupt();
+    fsyncSync(fd);
+  });
+  const session = new Rehearsal(log);
+  session.command("approve");
+  expect(() => session.command("run")).toThrow();
+  expect(failed).toBe(true);
+  expect(session.snapshot().stock).toBe(40);
+  expect(session.command("run")).toMatch(/ambiguous.*retry.*H42/i);
+  expect(session.command("retry")).toContain("Found H42");
+  expect(session.command("retry")).not.toContain("Prepared");
+  expect(session.snapshot().holds).toHaveLength(1);
+  expect(session.snapshot()).toMatchObject({ stock: 40, draft: { id: "D42" } });
+  expect(log.read().events.filter(e => e.step === "hold" && e.state === "committed")).toHaveLength(1);
+  expect(session.command("undo")).toContain("Released H42");
+  expect(session.snapshot().stock).toBe(50);
+});

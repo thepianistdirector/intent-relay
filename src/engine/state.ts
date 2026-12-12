@@ -37,6 +37,7 @@ export function transition(from: State, { state, evidence }: Move): State {
   const success = state === "committed" || state === "compensated";
   if (success && evidence === null) throw invalid();
   if (evidence !== null) {
+    if (state === "ambiguous" || state === "waiting") throw invalid();
     if (typeof evidence?.ref !== "string" || !evidence.ref.trim()) throw invalid();
     if (evidence.kind === "reconcile") {
       if (!success && state !== "failed") throw invalid();
