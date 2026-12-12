@@ -56,3 +56,10 @@ it("rejects a legacy-only map or a mislabeled current family", () => {
 it("rejects an unsupported low-effort override in the family map", () => {
   expect(check({ ...policy.models, [current]: { ...openai, minEffort: "low" } }).status).toBe(1);
 });
+
+it.each([["astra-6.3", "anthropic"], ["other", "google"], ["claude-opus-5-5", "google"],
+  ["gemini-4-neon", "anthropic"]])("rejects unregistered family pairing %s / %s", (id, family) => {
+  const result = check({ ...policy.models, [id]: { family } });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(id);
+});
