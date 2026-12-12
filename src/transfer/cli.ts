@@ -1,8 +1,9 @@
+import { saveReview } from "./offline.js";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Order, type Review } from "./order.js";
-import { acceptProposal, compareProposal, prepare, savePacket } from "./packet.js";
+import { acceptProposal, compareProposal, prepare } from "./packet.js";
 import { advise, operate, suggestLimit } from "./assistant.js";
 
 const help = `Intent Relay · fictional supplier lab · US cents
@@ -42,11 +43,11 @@ function demo(): string {
     order.advance("lost");
     order.quote(1450);
     const status = prepare(order.inspect());
-    savePacket(join(root, "status"), status);
+    saveReview(join(root, "status"), status);
     lines.push("Successor · Should I send the hold again?", advise(status.data, "retry hold").text);
     const paused = order.advance();
     const packet = prepare(paused, "terms");
-    savePacket(join(root, "terms"), packet);
+    saveReview(join(root, "terms"), packet);
     lines.push(advise(packet.data, "price").text);
     const proposal = suggestLimit(packet.data, packet.proposal);
     const change = compareProposal(paused, proposal);
@@ -94,7 +95,7 @@ function run(argv: string[]): string {
     }
     if (!value) throw new Error(help);
     if (command === "export" && (extra === "status" || extra === "terms")) {
-      savePacket(value, prepare(order.inspect(), extra));
+      saveReview(value, prepare(order.inspect(), extra));
       return "Created a read-only " + extra + " copy. Keep the buyer database private.";
     }
     if (command === "accept" && extra) acceptProposal(order, read(value), extra);

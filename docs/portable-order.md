@@ -34,7 +34,15 @@ node dist/terminal/src/transfer/cli.js step buyer
 node dist/terminal/src/transfer/cli.js export buyer price-review terms
 ```
 
-A second person or agent needs only the exported folder and this software. On another machine, build with `npm run relay -- --help`. Read `handoff.md` or inspect `handoff.json`. To propose a ceiling, edit only the integer `limit` in a copy of `proposal.json` in US cents, or ask the local helper to prepare it.
+### Review without installing anything
+
+For a trusted local export, open `price-review/review.html` in a browser. A reviewer needs only this file. Check H42, the supplier and the difference between the $12 ceiling and the new $14.50 unit price. Try $13.25 to see why the draft stays paused. Enter $14.50 to cover the quote, download the proposal and save it separately as `reply.json`. This page works offline and can never approve an order. The status-only page in `first-copy` hides the terms and offers no editor.
+
+If local HTML is blocked or its origin is uncertain, use a text viewer for `handoff.md` or `handoff.json`. A reviewer can change only the integer `limit` in a copy of `proposal.json` in US cents.
+
+### Ask a second agent
+
+For a local explanation and suggested limit, give the second agent the selected export folder. In a separate checkout with dependencies installed, build with `npm run relay -- --help`. Run these commands beside the copy.
 
 ```bash
 node dist/terminal/src/transfer/cli.js ask-file price-review "What does the new price cost?"
