@@ -14,6 +14,7 @@ export type Terms = { supplier: "North" | "West"; units: number; limit: number }
 type State = Terms & {
   id: string;
   revision: number;
+  approvalGeneration?: number;
   price: number;
   confirmed: Key[];
   // Missing on older journals, which can be looked up but never resubmitted.
@@ -95,7 +96,7 @@ function preview(s: State, now: string) {
     `Confirmed: ${s.confirmed.join(", ") || "none"}. No email, payment or purchase.`,
     instructions[decision],
   ].join("\n");
-  return { id: s.id, revision: s.revision, supplier: s.supplier, price: s.price, limit: s.limit, units: s.units,
+  return { id: s.id, approvalGeneration: s.approvalGeneration ?? 0, revision: s.revision, supplier: s.supplier, price: s.price, limit: s.limit, units: s.units,
     confirmed: [...s.confirmed], pending: s.pending, next, decision, summary, digest };
 }
 
@@ -190,9 +191,15 @@ export class Order {
   history() { return { holds: this.#provider.H42.history(), drafts: this.#provider.D42.history() }; }
   audit() { return this.#journal.prepare("SELECT detail FROM events ORDER BY rowid").all().map(r => String(r.detail)); }
 
-  edit(patch: Partial<Terms>, expected = this.inspect().revision): void {
+  edit(patch: Partial<Terms>, expected: number | Review = this.inspect().revision): void {
     this.#change((s, log) => {
-      if (s.revision !== expected) throw new Error("Stale edit");
+      const current = preview(s, this.#time());
+      if (typeof expected === "number" ? s.revision !== expected :
+          current.approvalGeneration !== expected.approvalGeneration ||
+          current.digest !== expected.digest || current.decision !== expected.decision ||
+          current.pending !== expected.pending || current.confirmed.join() !== expected.confirmed.join()) {
+        throw new Error("Stale edit");
+      }
       if (s.pending || s.confirmed.includes("D42")) throw new Error("Resolve the pending or completed order first");
       if (Object.keys(patch).some(k => !["supplier", "units", "limit"].includes(k))) throw new Error("Invalid edit");
       const terms = { ...s, ...patch };
@@ -227,6 +234,7 @@ export class Order {
       if (review.decision !== "approve") throw new Error("Cannot approve: " + review.decision);
       const approvedAt = this.#time();
       const expiresAt = new Date(Date.parse(approvedAt) + 600_000).toISOString();
+      s.approvalGeneration = (s.approvalGeneration ?? 0) + 1;
       s.approval = { digest, tokens: actions(s).map(step => createApproval({ ...step, approvedAt, expiresAt,
         approvedBy: "local-buyer", grantedPermissions: step.contract.requiredPermissions })) };
       log(`Local buyer approved ${digest} until ${expiresAt} · ${s.supplier} at ${usd(s.price)}`);
