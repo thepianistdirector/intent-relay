@@ -4,7 +4,7 @@
     "claude-opus-5-5": {
       "family": "anthropic"
     },
-    "gpt-6.2-astra": {
+    "gpt-6.3-astra": {
       "family": "openai"
     },
     "gemini-4-neon": {
