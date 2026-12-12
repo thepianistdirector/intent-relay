@@ -14,7 +14,8 @@ function hash(data: JsonValue) {
 // Include evidence changes as well as the last manual edit. Never import a
 // decision, agent-supplied receipt or provider URL into the trusted order.
 function reference(r: Review) {
-  return hash({ version: 1, plan: r.digest, confirmed: r.confirmed, pending: r.pending, decision: r.decision });
+  return hash({ version: 1, plan: r.digest, generation: r.approvalGeneration,
+    confirmed: r.confirmed, pending: r.pending, decision: r.decision });
 }
 
 export function prepare(r: Review, selection: Selection = "status") {
@@ -22,10 +23,10 @@ export function prepare(r: Review, selection: Selection = "status") {
   const terms = selection === "terms" ? {
     supplier: r.supplier, units: r.units, unitPriceCents: r.price, limitCents: r.limit,
   } : null;
-  const proposal: Proposal | null = terms && r.decision !== "complete"
+  const proposal: Proposal | null = terms && !r.pending && r.decision !== "complete"
     ? { version: 1, basedOn: reference(r), limit: r.limit } : null;
   const data = {
-    version: 1, authority: "read-only", selection,
+    version: 1, authority: "read-only", selection, snapshot: proposal?.basedOn ?? null,
     confirmed: [...r.confirmed], uncertain: r.pending, decision: r.decision, terms,
   };
   const advice = {
