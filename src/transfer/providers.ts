@@ -16,9 +16,9 @@ export type Receipt = {
 /** A separate durable, fictional service per operation. No local journal access. */
 export class Provider {
   readonly #db: DatabaseSync;
-  constructor(directory: string, readonly key: Key) {
+  constructor(directory: string, readonly key: Key, create = false) {
     this.#db = new DatabaseSync(join(directory, key === "H42" ? "inventory.db" : "orders.db"));
-    this.#db.exec("CREATE TABLE IF NOT EXISTS effects (id TEXT PRIMARY KEY, receipt TEXT NOT NULL)");
+    if (create) this.#db.exec("CREATE TABLE effects (id TEXT PRIMARY KEY, receipt TEXT NOT NULL)");
   }
 
   find(order: string): Receipt | undefined {
