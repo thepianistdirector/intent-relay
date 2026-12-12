@@ -64,3 +64,14 @@ it("never treats a pre-send timeout as an ambiguous submission", () => {
   expect(() => parseScenario({ ...sample, failure: { ...sample.failure, kind: "timeout_before_send" } }))
     .toThrow(/timeout_before_send/);
 });
+
+it.each(["notification.post_slack", "unknown.operation"])("requires a registered operation for %s", operation => {
+  const dir = mkdtempSync(join(tmpdir(), "relay-registry-"));
+  const input = { ...sample, failure: { ...sample.failure, kind: "partial_failure" },
+    steps: [{ ...sample.steps[0], operation, state: "rolled_back" }] };
+  try {
+    writeFileSync(join(dir, "example.json"), JSON.stringify(input));
+    expect(() => parseScenario(input)).toThrow(/operation/);
+    expect(() => loadScenarios(dir)).toThrow(/operation/);
+  } finally { rmSync(dir, { recursive: true }); }
+});

@@ -72,7 +72,10 @@ export function parseScenario(value: unknown, contracts: readonly OperationContr
       throw new Error("irreversible_rollback at " + path + ".state");
     }
     const operation = text(row.operation, path + ".operation");
-    if (contracts.some(c => c.id === operation && c.reversibility !== reversibility)) {
+    // Additional domains must supply their contracts, just as the catalogue command does.
+    const matches = contracts.filter(c => c.id === operation);
+    if (!matches.length) throw new Error(path + ".operation: unregistered operation " + operation);
+    if (matches.some(c => c.reversibility !== reversibility)) {
       throw new Error(path + ".reversibility: conflicts with the operation contract");
     }
     return { id, state, reversibility, operation,
