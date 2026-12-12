@@ -66,10 +66,13 @@ node dist/terminal/src/transfer/cli.js init workshop
 node dist/terminal/src/transfer/cli.js approve workshop REVIEW_DIGEST
 node dist/terminal/src/transfer/cli.js step workshop
 node dist/terminal/src/transfer/cli.js cut workshop
+node dist/terminal/src/transfer/cli.js approve-release workshop CUT_REVIEW_DIGEST
 node dist/terminal/src/transfer/cli.js request-release workshop CUT_REVIEW_DIGEST
 node dist/terminal/src/transfer/cli.js export workshop pending-review status
 node dist/terminal/src/transfer/cli.js ask-file pending-review "Was the order undone?"
 ```
+
+The original order approval cannot release inventory. Review the cut and separately approve the irreversible request for ten minutes. After an interruption reopen the workspace to reconcile R42 before deciding what remains.
 
 The workshop has already accepted cut C42. The missing supplier has yet to confirm the release of H42. Keep the draft stopped. To simulate an independent receipt from the inventory fixture, run the next two commands.
 

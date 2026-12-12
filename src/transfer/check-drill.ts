@@ -24,8 +24,15 @@ export function checkDrill(
   }
   const reconciled = audit.findIndex(line => line.includes(interrupted + " confirmed by lookup"));
   if (reconciled < 0) failures.push("missing reconciliation");
-  const submitted = audit.findIndex(line => line.includes("D42 submitting"));
-  if (submitted < 0 || (interrupted === "H42" && submitted <= reconciled)) failures.push("draft before hold");
+  let previous = -1;
+  for (const key of ["H42", "D42"]) {
+    const sent = audit.findIndex(line => line.includes(key + " submitting"));
+    const confirmed = audit.findIndex(line => line.includes(key + " confirmed by "));
+    if (sent <= previous || confirmed <= sent || (key === interrupted && confirmed !== reconciled)) {
+      failures.push("event order");
+    }
+    previous = confirmed;
+  }
   for (const key of ["H42", "D42"]) {
     if (audit.filter(line => line.includes(key + " submitting")).length !== 1) failures.push("submission count");
   }

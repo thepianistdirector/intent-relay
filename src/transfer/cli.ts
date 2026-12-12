@@ -14,6 +14,7 @@ const help = `Intent Relay · fictional supplier lab · US cents
   step DIR [lost|before|offline]          perform one local step or resolve a pending receipt
   quote DIR N                             simulate a new unit price
   cut DIR                                 simulate evidence of an already accepted workshop cut
+  approve-release DIR DIGEST              grant inventory:release for this request for ten minutes
   request-release DIR DIGEST              ask for release without presuming success
   release-receipt DIR                     simulate provider confirmation for the hold only
   ask DIR "question"                      ask the local assistant
@@ -34,7 +35,7 @@ function review(r: Review): string {
 
 function demo(): string {
   const root = mkdtempSync(join(tmpdir(), "relay-demo-"));
-  const order = new Order(root);
+  const order = Order.create(root);
   try {
     const start = order.inspect();
     const lines = ["SCRIPTED DEMO · fictional buyer and two independent stores", start.summary];
@@ -78,13 +79,15 @@ function run(argv: string[]): string {
   else if (!["review.db", "inventory.db", "orders.db"].every(f => existsSync(join(dir, f)))) {
     throw new Error("Expected an existing trusted buyer workspace. Use init for a new order.");
   }
-  const order = new Order(dir);
+  const order = command === "init" ? Order.create(dir) : new Order(dir);
   try {
     if ((command === "init" || command === "review") && argv.length === 2) return review(order.inspect());
-    if (command === "audit" && argv.length === 2) return order.audit().join("\n") || "No events.";
+    if (command === "audit" && argv.length === 2) {
+      const { holds, drafts } = order.history();
+      return [...order.audit(), `Provider records · ${holds.length} hold · ${drafts.length} draft`].join("\n");
+    }
     if (command === "step" && argv.length <= 3 &&
         (value === undefined || value === "before" || value === "offline" || value === "lost")) {
-      if (value === "offline" && !order.inspect().pending) throw new Error("Offline is only for a pending lookup");
       return review(order.advance(value));
     }
     if (argv.length === 2 && (command === "cut" || command === "release-receipt")) {
@@ -106,7 +109,8 @@ function run(argv: string[]): string {
     } else if (command === "diff") {
       const diff = compareProposal(order.inspect(), read(value));
       return diff.text + "\nChange digest · " + diff.digest;
-    } else if (command === "request-release") order.requestRelease(value);
+    } else if (command === "approve-release") order.approveRelease(value, ["inventory:release"]);
+    else if (command === "request-release") order.requestRelease(value);
     else if (command === "approve") order.approve(value);
     else if (command === "supplier" && (value === "North" || value === "West")) order.edit({ supplier: value });
     else if (command === "limit" && /^\d+$/.test(value)) order.edit({ limit: Number(value) });

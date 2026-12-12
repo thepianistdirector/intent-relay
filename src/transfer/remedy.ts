@@ -1,4 +1,4 @@
-import { computeActionDigest, type OperationContract } from "../contracts/index.js";
+import { validateOperationContract, type ProposedAction, type OperationContract } from "../contracts/index.js";
 
 export type Remedy = "cut" | "requested" | "released";
 
@@ -17,17 +17,18 @@ export const releaseRequest: OperationContract = {
   recoveryGuidance: "Ask a human operator to check R42 and contact the workshop through an authorized route.",
 };
 
-export function releaseDigest(order: string) {
-  return computeActionDigest(releaseRequest, {
+export function releaseAction(order: string): ProposedAction {
+  if (!validateOperationContract(releaseRequest).valid) throw new Error("Invalid release contract");
+  return {
     operationId: releaseRequest.id,
     target: { service: "inventory", resourceType: "hold", resourceId: "H42" },
     args: { order, request: "R42" }, preconditions: { hold: "H42", cut: "C42" },
-  });
+  };
 }
 
 export function remedyText(remedy: Remedy): string {
   const status = {
-    cut: "Supplier unavailable. H42 is still held. Review a local release request with inventory:release.",
+    cut: "Supplier unavailable. H42 is still held. Review a local release request with inventory:release. Approve it separately before requesting R42.",
     requested: "Release requested. H42 release unconfirmed. Check R42 before any further action.",
     released: "H42 release confirmed by R42. The supplier draft stays stopped.",
   };

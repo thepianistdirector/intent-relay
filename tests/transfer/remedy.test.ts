@@ -1,14 +1,15 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { expect, it } from "vitest";
+import { Provider } from "../../src/transfer/providers.js";
+import { expect, it, vi } from "vitest";
 import { Order } from "../../src/transfer/order.js";
 import { advise, operate, suggestLimit } from "../../src/transfer/assistant.js";
 import { prepare } from "../../src/transfer/packet.js";
 
 it("keeps an accepted workshop cut visible across cancellation, takeover and partial recovery", () => {
   const dir = mkdtempSync(join(tmpdir(), "relay-remedy-"));
-  let order = new Order(dir);
+  let order = Order.create(dir);
   try {
     expect(() => order.simulateCut()).toThrow();
     order.approve(order.inspect().digest);
@@ -25,6 +26,7 @@ it("keeps an accepted workshop cut visible across cancellation, takeover and par
     expect(() => order.edit({ limit: 1500 })).toThrow();
     const review = order.inspect();
     expect(review.summary).toContain("inventory:release");
+    order.approveRelease(review.digest, ["inventory:release"]);
     order.requestRelease(review.digest);
     expect(() => order.requestRelease(review.digest)).toThrow();
     order.close();
@@ -47,4 +49,72 @@ it("keeps an accepted workshop cut visible across cancellation, takeover and par
     expect(order.audit().filter(s => s.includes("R42 confirmed"))).toHaveLength(1);
     expect(() => order.advance()).toThrow();
   } finally { order.close(); rmSync(dir, { recursive: true }); }
+});
+
+it("requires a current scoped release approval and never confuses a request with R42", () => {
+  const dir = mkdtempSync(join(tmpdir(), "relay-scope-"));
+  let now = 1000;
+  const order = Order.create(dir, () => now);
+  try {
+    order.approve(order.inspect().digest);
+    order.advance();
+    order.simulateCut();
+    const digest = order.inspect().digest;
+    expect(() => order.requestRelease(digest)).toThrow(/approval/i);
+    expect(() => order.approveRelease(digest, [])).toThrow(/permission/i);
+    order.approveRelease(digest, ["inventory:release"]);
+    now += 601_000;
+    expect(() => order.requestRelease(digest)).toThrow(/expired/i);
+    expect(order.inspect().remedy).toBe("cut");
+    order.approveRelease(digest, ["inventory:release"]);
+    order.requestRelease(digest);
+    expect(prepare(order.inspect()).markdown).not.toContain("No outstanding receipt");
+  } finally { order.close(); rmSync(dir, { recursive: true }); }
+});
+
+it("refuses a draft against a historical receipt after an outside release", () => {
+  const dir = mkdtempSync(join(tmpdir(), "relay-external-"));
+  const order = Order.create(dir);
+  const inventory = new Provider(dir, "H42");
+  try {
+    order.approve(order.inspect().digest);
+    order.advance();
+    inventory.record(order.inspect().id, "requested");
+    inventory.record(order.inspect().id, "released");
+    expect(() => order.advance()).toThrow(/active reservation/i);
+    expect(order.history().drafts).toHaveLength(0);
+  } finally { inventory.close(); order.close(); rmSync(dir, { recursive: true }); }
+});
+
+it.each(["requested", "released"] as const)("reconciles a crash after provider recorded %s", event => {
+  const dir = mkdtempSync(join(tmpdir(), "relay-remedy-interrupted-"));
+  const order = Order.create(dir);
+  try {
+    order.approve(order.inspect().digest);
+    order.advance();
+    order.simulateCut();
+    const digest = order.inspect().digest;
+    order.approveRelease(digest, ["inventory:release"]);
+    if (event === "released") order.requestRelease(digest);
+    const record = Provider.prototype.record;
+    const interruption = vi.spyOn(Provider.prototype, "record").mockImplementation(function (
+      this: Provider, id, action,
+    ) {
+      record.call(this, id, action);
+      throw new Error("interrupted after provider commit");
+    });
+    try {
+      expect(() => event === "requested" ? order.requestRelease(digest) : order.simulateRelease())
+        .toThrow(/interrupted/);
+    } finally { interruption.mockRestore(); order.close(); }
+    for (let i = 0; i < 2; i++) {
+      const resumed = new Order(dir);
+      try {
+        expect(resumed.inspect().remedy).toBe(event);
+        expect(resumed.history().drafts).toHaveLength(0);
+        expect(resumed.audit().filter(line => line.includes("recovered " + event))).toHaveLength(1);
+        expect(() => resumed.advance()).toThrow();
+      } finally { resumed.close(); }
+    }
+  } finally { rmSync(dir, { recursive: true }); }
 });
