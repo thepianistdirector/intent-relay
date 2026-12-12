@@ -45,6 +45,10 @@ it.each(["H42", "D42"] as const)("survives a process kill after %s and two fresh
     const reviewer = new Order(dir);
     const evidence = reviewer.history();
     expect(checkDrill(reviewer.inspect(), evidence, reviewer.audit(), key)).toEqual([]);
+    const duplicate = [...reviewer.audit(), key + " confirmed by lookup"];
+    expect(checkDrill(reviewer.inspect(), evidence, duplicate, key)).toContain("confirmation count");
+    const wrong = reviewer.audit().map(line => line.replace("confirmed by receipt", "confirmed by lookup"));
+    expect(checkDrill(reviewer.inspect(), evidence, wrong, key)).toContain("confirmation source");
     const forged = ["D42 submitting", "D42 confirmed by lookup", "H42 submitting"];
     expect(checkDrill(reviewer.inspect(), evidence, forged, "D42")).toContain("event order");
     const doubled = { ...evidence, holds: [...evidence.holds, ...evidence.holds] };
