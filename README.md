@@ -42,7 +42,7 @@ The full plan is in [ROADMAP.md](ROADMAP.md). In short:
 
 ## How to Run
 
-Requires Node.js `^22.12.0 || ^24.0.0 || >=26.0.0` (the `engines` range in `package.json`).
+Requires Node.js `^22.13.0 || ^24.0.0 || >=26.0.0` (the `engines` range in `package.json`).
 
 ```bash
 git clone https://github.com/thepianistdirector/intent-relay.git
