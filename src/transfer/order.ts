@@ -35,6 +35,18 @@ export function validateTerms(terms: Terms): void {
   validateCents(terms.limit);
 }
 
+function validateJournal(s: State): void {
+  validateTerms(s);
+  validateCents(s.price);
+  const steps = ["H42", "D42"];
+  if (typeof s.id !== "string" || !s.id || !Number.isSafeInteger(s.revision) || s.revision < 1 ||
+      !Array.isArray(s.confirmed) || s.confirmed.length > steps.length ||
+      s.confirmed.some((key, index) => key !== steps[index]) ||
+      (s.pending !== null && (s.confirmed.length === steps.length || s.pending !== steps[s.confirmed.length]))) {
+    throw new Error("Invalid order journal");
+  }
+}
+
 function receipt(s: State, key: Key): Receipt {
   const line = { order: s.id, supplier: s.supplier, units: s.units, sku: "SKU-42" } as const;
   return key === "H42" ? { ...line, key } : { ...line, key, hold: "H42", price: s.price };
@@ -56,8 +68,7 @@ function actions(s: State) {
 }
 
 function preview(s: State, now: string) {
-  validateTerms(s);
-  validateCents(s.price);
+  validateJournal(s);
   const steps = actions(s);
   const digest = "sha256:" + createHash("sha256").update(canonicalizeJson({
     revision: s.revision, actions: steps.map(a => computeActionDigest(a.contract, a.action)),
@@ -135,12 +146,7 @@ export class Order {
       // submission can legitimately have a provider receipt ahead of the journal.
       this.#journal.exec("BEGIN IMMEDIATE");
       const state = this.#state();
-      validateTerms(state);
-      validateCents(state.price);
-      if (!state.id || !["", "H42", "H42,D42"].includes(state.confirmed.join()) ||
-          (state.pending && state.pending !== (state.confirmed.length ? "D42" : "H42"))) {
-        throw new Error("Invalid order journal");
-      }
+      validateJournal(state);
       for (const key of ["H42", "D42"] as const) {
         const records = this.#provider[key].history();
         if (records.length > 1 || records.length < Number(state.confirmed.includes(key)) ||
@@ -170,6 +176,7 @@ export class Order {
       const result = fn(state, detail => {
         this.#journal.prepare("INSERT INTO events VALUES (?)").run(this.#time() + " " + detail);
       });
+      validateJournal(state);
       this.#journal.prepare("UPDATE orders SET body=? WHERE id=1").run(JSON.stringify(state));
       this.#journal.exec("COMMIT");
       return result;
