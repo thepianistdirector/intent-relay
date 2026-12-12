@@ -9,6 +9,7 @@
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
+    "relay": "tsc --noEmit false --rootDir . --outDir dist/terminal && node dist/terminal/src/transfer/cli.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "hygiene": "node scripts/check-repo-hygiene.mjs"
