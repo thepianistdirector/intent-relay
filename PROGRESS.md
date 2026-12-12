@@ -22,7 +22,28 @@ On December 12 UTC, main remained at dbea7266. The following drafts form a separ
 | [#122](https://github.com/thepianistdirector/intent-relay/pull/122) | Wait for R42 and keep irreversible cut C42 visible. |
 | [#123](https://github.com/thepianistdirector/intent-relay/pull/123) | Inspect the offline snapshot and return a proposal without granting authority. |
 
-[Run the exercise](README.md#try-the-handoff-draft). The targeted crash tests do not cover the complete IR-Q71 matrix. There is no new Tanduna completion or release.
+The targeted crash tests do not cover the complete IR-Q71 matrix. There is no new Tanduna completion or release.
+
+### Try the handoff draft
+
+From a clean main checkout with Node 24, use a free sibling directory. Check that the printed revision matches the draft you want to inspect. The demo simulates the buyer's decisions.
+
+```bash
+git fetch --no-tags origin refs/pull/123/head
+git worktree add --detach ../relay-handoff FETCH_HEAD
+cd ../relay-handoff
+git rev-parse HEAD
+npm ci
+npm run relay -- demo
+```
+
+1. **Find H42.** Inventory at WH-AR-1 already holds ten SKU-42 units. The second agent sees an unknown result and recommends a lookup. Resending could reserve twice.
+2. **Review the change.** North quotes $14.50 per unit. The total rises from $100 to $145, which exceeds the $120 ceiling by $25. The supplier draft stays paused.
+3. **Decide.** Look for `1 hold · 1 draft` after a fresh approval. In the printed folder compare `status/review.html` with `terms/review.html`. Both capture earlier decisions. The first hides prices. The second can propose a ceiling. Neither can grant permission.
+
+[Make the decision yourself](https://github.com/thepianistdirector/intent-relay/blob/47cc3306bb5e3c8b0ce0560aad6c9bc89db202af/docs/portable-order.md) · [Connect a local client](https://github.com/thepianistdirector/intent-relay/blob/47cc3306bb5e3c8b0ce0560aad6c9bc89db202af/docs/local-clients.md) · [See the recovery rules](docs/continuity.md)
+
+**First contribution** · On this branch run `npm test -- tests/transfer/crash.test.ts`. Check the provider counts after the worker dies and restarts twice. Try [one extra failure](docs/continuity.md#review-the-price-change) before proposing a patch. Check [existing work](CONTRIBUTING.md) first.
 
 ## 2026-12-11 · Public inventory
 

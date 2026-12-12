@@ -2,7 +2,7 @@
 
 A buyer sets a $12 unit limit. The first assistant loses a supplier reply. A replacement assistant has no access to the buyer's account. Give it a small, inspectable record of the incident. It can explain the next decision without impersonating anyone.
 
-Use the [draft checkout](../README.md#try-the-handoff-draft) on Node 24. [PR #113](https://github.com/thepianistdirector/intent-relay/pull/113) rehearses plan changes and reverse compensation in memory. [PR #123](https://github.com/thepianistdirector/intent-relay/pull/123) tests a separate durable fixture built from main. Neither branch ships in main. Unifying their plan and runner contracts still requires integration review.
+Use the [draft checkout](../PROGRESS.md#try-the-handoff-draft) on Node 24. [PR #113](https://github.com/thepianistdirector/intent-relay/pull/113) rehearses plan changes and reverse compensation in memory. [PR #123](https://github.com/thepianistdirector/intent-relay/pull/123) tests a separate durable fixture built from main. Neither branch ships in main. Unifying their plan and runner contracts still requires integration review.
 
 ## Read the evidence
 
@@ -18,22 +18,22 @@ A buyer may decline by leaving the hold open. That still ties up inventory. The 
 
 ## Review the price change
 
-Follow the [manual exercise](https://github.com/thepianistdirector/intent-relay/blob/04f2b84226fbc01eea44d829527ed19496a5e65b/docs/portable-order.md) through the creation of `reply.json`. Before accepting it, change the ceiling in the original buyer directory.
+Follow the [manual exercise](https://github.com/thepianistdirector/intent-relay/blob/47cc3306bb5e3c8b0ce0560aad6c9bc89db202af/docs/portable-order.md) through the creation of `reply.json`. Before accepting it, change the ceiling in the original buyer directory.
 
 ```bash
 node dist/terminal/src/transfer/cli.js limit buyer 1300
 node dist/terminal/src/transfer/cli.js diff buyer reply.json
 ```
 
-The diff must fail as stale. Run `node dist/terminal/src/transfer/cli.js audit buyer` and inspect H42. Expect one reservation and no D42. Now propose a test that changes the ceiling back to 1200 and reuses the old reply. Matching amounts alone should never revive an expired decision. Compare with [the packet tests](https://github.com/thepianistdirector/intent-relay/blob/04f2b84226fbc01eea44d829527ed19496a5e65b/tests/transfer/packet.test.ts).
+The diff must fail as stale. Run `node dist/terminal/src/transfer/cli.js audit buyer` and compare the journal with the independent fixture counts. Expect `Provider records · 1 hold · 0 draft`. The journal alone cannot prove how many effects the providers applied. Now propose a test that changes the ceiling back to 1200 and reuses the old reply. Matching amounts alone should never revive an expired decision. Compare with [the packet tests](https://github.com/thepianistdirector/intent-relay/blob/47cc3306bb5e3c8b0ce0560aad6c9bc89db202af/tests/transfer/packet.test.ts).
 
 ## One decision across clients
 
-The terminal and [callable operations](https://github.com/thepianistdirector/intent-relay/blob/04f2b84226fbc01eea44d829527ed19496a5e65b/docs/local-clients.md) use the same order rules. Status, preview, recovery, export and questions are available through a local module, an in-process Fetch handler and stdio MCP. Hosts choose whether to disclose terms. The API has no listener. Protocol tests do not establish compatibility with any particular desktop client. Changes and approvals stay local to the buyer.
+The terminal and [callable operations](https://github.com/thepianistdirector/intent-relay/blob/47cc3306bb5e3c8b0ce0560aad6c9bc89db202af/docs/local-clients.md) use the same order rules. Status, preview, recovery, export and questions are available through a local module, an in-process Fetch handler and stdio MCP. Hosts choose whether to disclose terms. The API has no listener. Protocol tests do not establish compatibility with any particular desktop client. Changes and approvals stay local to the buyer.
 
 The offline model classifies short English questions about receipts, retries, prices and recovery. The order rules and integer amounts determine the advice. Inspect the evidence even when the explanation sounds confident. A future model must show which record supports a recommendation, admit missing information and let a reviewer correct it. Measure dangerous suggestions and unnecessary stops separately.
 
-Share only the files needed for the decision. Status hides the supplier and prices. Terms reveal both. Use Markdown or JSON for an untrusted copy. Open active HTML only from a trusted source. Keep the original stores, credentials and authorization local. A digest catches stale changes in the trusted workspace. It does not attest a person's identity or establish that a copied receipt is genuine.
+Share only the files needed for the decision. Status hides the supplier and amounts but can reveal that a price decision is pending. Terms reveal both. Use Markdown or JSON for an untrusted copy. Open active HTML only from a trusted source. Keep the original stores, credentials and authorization local. A digest catches stale changes in the trusted workspace. It does not attest a person's identity or establish that a copied receipt is genuine.
 
 ## What a release would have to prove
 
