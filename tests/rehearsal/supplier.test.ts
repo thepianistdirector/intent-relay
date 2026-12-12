@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { fsyncSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
@@ -125,4 +125,26 @@ it("returns an expired unsent attempt to review and rechecks stock before sendin
   expect(buyer.command("run")).toContain("Prepared");
   expect(buyer.snapshot().holds).toHaveLength(1);
   expect(log.read().events.filter(e => e.step.startsWith("stock") && e.state === "committed")).toHaveLength(2);
+});
+
+it.each(["write", "sync"])("keeps approval unusable after the decision record fails at %s", mode => {
+  const dir = mkdtempSync(join(tmpdir(), "relay-approval-"));
+  dirs.push(dir);
+  let count = 0;
+  const failSecond = () => { if (++count === 2) throw new Error("disk full"); };
+  const log = new RunLog(join(dir, "events"), (fd, text) => {
+    if (mode === "write") failSecond();
+    writeFileSync(fd, text);
+  }, fd => {
+    if (mode === "sync") failSecond();
+    fsyncSync(fd);
+  });
+  const session = new Rehearsal(log);
+  expect(() => session.command("approve")).toThrow();
+  expect(session.command("run")).toMatch(/audit/i);
+  expect(session.snapshot()).toMatchObject({ stock: 50, holds: [], draft: null });
+  expect(session.command("audit")).toContain(mode === "sync" ? "committed" : "sending");
+  expect(session.command("run")).toMatch(/Approval required/);
+  session.command("approve");
+  expect(session.command("run")).toContain("Prepared");
 });

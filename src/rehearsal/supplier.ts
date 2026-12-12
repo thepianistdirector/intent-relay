@@ -33,7 +33,8 @@ export class Rehearsal {
   #phase: Phase = "review";
   #qty = 10;
   #supplier: Supplier = "north";
-  #approval?: PlanApproval;
+  #approval: PlanApproval | undefined;
+  #needsAudit = false;
   #draft: Draft | null = null;
   #decision = 0;
   #stockReads = 0;
@@ -88,36 +89,40 @@ export class Rehearsal {
 
   #audit(): string {
     const lines: string[] = [];
-    for (const event of this.#log.read().events) {
-      if (event.step.startsWith("approval-") && event.state === "sending") continue;
+    const { events, states } = this.#log.read();
+    for (const event of events) {
+      if (event.step.startsWith("approval-") && event.state === "sending" && states.get(event.step) === "committed") continue;
       lines.push([event.step, event.state, event.detail, event.evidence?.ref].filter(Boolean).join(" · "));
+    }
+    if (this.#needsAudit) {
+      lines.push("Approval recording interrupted. Check the last entry. Fresh approval required.");
+      this.#needsAudit = false;
     }
     return lines.join("\n") || "No events.";
   }
 
-  #record(step: string, detail: string, accepted: boolean): string {
+  #record(step: string, detail: string): string {
     const id = step + "-" + ++this.#decision;
-    if (accepted) this.#log.append({ step: id, state: "sending", evidence: null, detail });
-    this.#log.append({ step: id, state: accepted ? "committed" : "failed",
-      evidence: accepted ? { kind: "receipt", ref: this.#approval!.digest } : null, detail });
+    this.#log.append({ step: id, state: "failed", evidence: null, detail });
     return detail;
   }
 
   #blocker(): string | undefined {
-    if (!this.#approval) return this.#record("review", "Approval required. Use approve.", false);
+    if (!this.#approval) return this.#record("review", "Approval required. Use approve.");
     const check = verifyPlanApproval(this.#plan(), this.#approval, new Date(this.#now()).toISOString());
     if (check.valid && this.#edited) {
-      return this.#record("review", "Blocked stale approval after edit. Approve the preview again.", false);
+      return this.#record("review", "Blocked stale approval after edit. Approve the preview again.");
     }
     if (!check.valid) {
       const issues = check.issues.map(i => `${i.stepId ?? "plan"}: ${i.reason}`).join(", ");
-      return this.#record("review", `Blocked stale approval · ${issues}. Review again.`, false);
+      return this.#record("review", `Blocked stale approval · ${issues}. Review again.`);
     }
   }
 
   command(input: string): string {
     const line = input.trim();
     if (line === "audit") return this.#audit();
+    if (this.#needsAudit) return "Approval recording interrupted. Run audit before continuing.";
     if (line === "preview") return this.#preview();
     if (line === "undo") return this.#undo();
     if (line === "retry") return this.#retry();
@@ -134,13 +139,22 @@ export class Rehearsal {
     if (line === "approve") {
       const now = this.#now();
       const plan = this.#plan();
-      this.#edited = false;
-      this.#approval = approvePlan(plan, {
+      this.#approval = undefined;
+      const candidate = approvePlan(plan, {
         approvedBy: "local-buyer", approvedAt: new Date(now).toISOString(),
         expiresAt: new Date(now + 600_000).toISOString(),
         grantedPermissions: plan.steps.flatMap(s => s.contract.requiredPermissions),
       });
-      return this.#record("approval", `local-buyer approved ${this.#qty} × ${sku} for ${this.#supplier} at ${new Date(now).toISOString()} · 10 min · ${this.#approval.digest}`, true);
+      const step = "approval-" + ++this.#decision;
+      const detail = `local-buyer approved ${this.#qty} × ${sku} for ${this.#supplier} at ${new Date(now).toISOString()} · 10 min · ${candidate.digest}`;
+      // A directory sync error may leave a visible record. Never activate it on an exception.
+      this.#needsAudit = true;
+      this.#log.append({ step, state: "sending", evidence: null, detail: "Recording local approval" });
+      this.#log.append({ step, state: "committed", evidence: { kind: "receipt", ref: candidate.digest }, detail });
+      this.#needsAudit = false;
+      this.#approval = candidate;
+      this.#edited = false;
+      return detail;
     }
     if (!/^run( (before|lost|unknown|refused|stale))?$/.test(line)) return runUsage;
     return this.#blocker() ?? this.#run(line.split(" ")[1]);
@@ -155,11 +169,11 @@ export class Rehearsal {
       detail: `${stock} available` });
     if (version !== 1 || stock < this.#qty) {
       this.#phase = "closed";
-      return this.#record("hold", "Stock version changed. No hold. Refresh in a new session.", false);
+      return this.#record("hold", "Stock version changed. No hold. Refresh in a new session.");
     }
     if (mode === "before") {
       this.#phase = "unsent";
-      return this.#record("transport", "Timeout before submission. Nothing sent. Use retry.", false);
+      return this.#record("transport", "Timeout before submission. Nothing sent. Use retry.");
     }
     return this.#send(mode);
   }
@@ -201,7 +215,7 @@ export class Rehearsal {
     const stop = this.#blocker();
     if (stop) return stop + " Hold active. Use undo.";
     if (hold.id !== "hold-1" || hold.released || hold.qty !== this.#qty || hold.sku !== sku) {
-      return this.#record("draft", "Hold precondition failed. Inspect audit.", false);
+      return this.#record("draft", "Hold precondition failed. Inspect audit.");
     }
     const detail = `${draftId} for ${this.#supplier} · ${hold.qty} × ${sku} against ${hold.id}`;
     this.#log.append({ step: "draft", state: "sending", evidence: null, detail });
