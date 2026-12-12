@@ -36,7 +36,11 @@ export class RunLog {
   readonly #path: string;
   readonly #write: (fd: number, text: string) => void;
 
-  constructor(path: string, write: (fd: number, text: string) => void = writeFileSync) {
+  readonly #syncDirectory: (fd: number) => void;
+
+  constructor(path: string, write: (fd: number, text: string) => void = writeFileSync,
+      syncDirectory: (fd: number) => void = fsyncSync) {
+    this.#syncDirectory = syncDirectory;
     this.#path = path;
     this.#write = write;
   }
@@ -72,11 +76,15 @@ export class RunLog {
       unlinkSync(tmp);
       throw error;
     }
-    const directory = openSync(dirname(this.#path), "r");
     try {
-      fsyncSync(directory);
-    } finally {
-      closeSync(directory);
+      const directory = openSync(dirname(this.#path), "r");
+      try {
+        this.#syncDirectory(directory);
+      } finally {
+        closeSync(directory);
+      }
+    } catch (cause) {
+      throw new Error("Record published but durability unknown. Re-read before retrying.", { cause });
     }
     return next;
   }

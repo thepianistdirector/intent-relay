@@ -36,6 +36,7 @@ export class Rehearsal {
   #approval?: PlanApproval;
   #draft: Draft | null = null;
   #decision = 0;
+  #stockReads = 0;
   #edited = false;
   #lookupUnavailable = false;
 
@@ -97,7 +98,8 @@ export class Rehearsal {
   #record(step: string, detail: string, accepted: boolean): string {
     const id = step + "-" + ++this.#decision;
     if (accepted) this.#log.append({ step: id, state: "sending", evidence: null, detail });
-    this.#log.append({ step: id, state: accepted ? "committed" : "failed", evidence: null, detail });
+    this.#log.append({ step: id, state: accepted ? "committed" : "failed",
+      evidence: accepted ? { kind: "receipt", ref: this.#approval!.digest } : null, detail });
     return detail;
   }
 
@@ -146,9 +148,10 @@ export class Rehearsal {
 
   #run(mode?: string): string {
     if (mode === "stale") this.#inventory.adjust(sku, -1, 1); // Simulate another buyer.
-    this.#log.append({ step: "stock", state: "sending", evidence: null, detail: warehouse + "/" + sku });
+    const check = "stock-" + ++this.#stockReads;
+    this.#log.append({ step: check, state: "sending", evidence: null, detail: warehouse + "/" + sku });
     const { stock, version } = this.#inventory.getStock(sku);
-    this.#log.append({ step: "stock", state: "committed", evidence: { kind: "receipt", ref: "v" + version },
+    this.#log.append({ step: check, state: "committed", evidence: { kind: "receipt", ref: "v" + version },
       detail: `${stock} available` });
     if (version !== 1 || stock < this.#qty) {
       this.#phase = "closed";
@@ -176,7 +179,10 @@ export class Rehearsal {
   }
 
   #retry(): string {
-    if (this.#phase === "unsent") return this.#blocker() ?? this.#send();
+    if (this.#phase === "unsent") {
+      this.#phase = "review";
+      return this.#blocker() ?? this.#run();
+    }
     if (this.#phase !== "ambiguous") return "No safe retry pending. Inspect audit.";
     const hold = this.#lookupUnavailable ? undefined : this.#reservations.findByKey(holdKey);
     if (!hold) {

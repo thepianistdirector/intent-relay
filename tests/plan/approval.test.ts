@@ -54,3 +54,12 @@ it("fails closed on topology, job identity, missing or extra steps", () => {
     { ...plan, steps: [...steps].reverse() },
   ]) expect(verifyPlanApproval(changed, approval, now).valid).toBe(false);
 });
+
+it("identifies the step with changed dependencies and limits each grant to its action", () => {
+  const edited = structuredClone(plan);
+  edited.steps[1]!.dependsOn = [];
+  expect(verifyPlanApproval(edited, approval, now)).toMatchObject({
+    valid: false, issues: [{ stepId: "draft", reason: "dependencies" }],
+  });
+  expect(approval.steps[0]!.token.grantedPermissions).toEqual(["inventory:reserve"]);
+});

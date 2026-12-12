@@ -111,3 +111,18 @@ it("reconciles a lost receipt after expiry but blocks the next write", () => {
   session.command("undo");
   expect(session.snapshot().stock).toBe(50);
 });
+
+it("returns an expired unsent attempt to review and rechecks stock before sending once", () => {
+  const { log } = fixture();
+  let now = 1000;
+  const buyer = new Rehearsal(log, () => now);
+  buyer.command("approve");
+  buyer.command("run before");
+  now += 601_000;
+  expect(buyer.command("retry")).toContain("approval_expired");
+  expect(buyer.snapshot().holds).toHaveLength(0);
+  expect(buyer.command("approve")).toContain("approved");
+  expect(buyer.command("run")).toContain("Prepared");
+  expect(buyer.snapshot().holds).toHaveLength(1);
+  expect(log.read().events.filter(e => e.step.startsWith("stock") && e.state === "committed")).toHaveLength(2);
+});

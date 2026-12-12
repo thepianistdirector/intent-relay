@@ -18,7 +18,9 @@ it("finds a lost receipt and deduplicates delivery even with the original versio
   expect(reservations.hold("a", 10, "H42", 1)).toEqual(receipt);
   expect(inventory.getStock("a")).toEqual({ stock: 40, version: 2 });
   expect(reservations.snapshot()).toEqual([receipt]);
-  expect(fixture().reservations.hold("a", 10, "H42")).toEqual(receipt);
+  expect(reservations.hold("a", 10, "H42")).toEqual(receipt);
+  expect(reservations.snapshot()).toEqual([receipt]);
+  expect(inventory.getStock("a")).toEqual({ stock: 40, version: 2 });
 });
 
 it("releases once and never reopens the same key", () => {
