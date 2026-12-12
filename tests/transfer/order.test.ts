@@ -216,3 +216,21 @@ it("cleans up a failed initialization without touching a previous workspace", ()
     } finally { buyer.close(); }
   } finally { rmSync(dir, { recursive: true }); }
 });
+
+it("refuses pending work after both confirmations without appending a second D42", () => {
+  const { dir, open } = fixture();
+  const buyer = open();
+  try {
+    buyer.approve(buyer.inspect().digest);
+    buyer.advance();
+    buyer.advance();
+    const db = new DatabaseSync(join(dir, "review.db"));
+    try { db.exec("UPDATE orders SET body=json_set(body, '$.pending', 'D42')"); }
+    finally { db.close(); }
+    expect(() => open()).toThrow(/journal/);
+    expect(() => buyer.inspect()).toThrow(/journal/);
+    expect(() => buyer.advance()).toThrow(/journal/);
+    expect(buyer.audit().filter(line => line.includes("D42 confirmed"))).toHaveLength(1);
+    expect(buyer.history().drafts).toHaveLength(1);
+  } finally { buyer.close(); rmSync(dir, { recursive: true }); }
+});

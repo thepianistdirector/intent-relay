@@ -31,6 +31,11 @@ export function checkDrill(
     const source = key === interrupted ? "lookup" : "receipt";
     const confirmed = audit.findIndex(line => line.includes(key + " confirmed by " + source + " ·"));
     if (confirmed < 0) failures.push("confirmation source");
+    if (!audit[sent]?.endsWith(`${key} submitting · ${review.digest}`)) failures.push("submission digest");
+    const row = key === "H42" ? hold : draft;
+    if (!row || !audit[confirmed]?.endsWith(`${key} confirmed by ${source} · ${row.supplier} · ${row.units} units`)) {
+      failures.push("confirmation details");
+    }
     if (sent <= previous || confirmed <= sent || (key === interrupted && confirmed !== reconciled)) {
       failures.push("event order");
     }

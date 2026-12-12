@@ -1,9 +1,10 @@
+import { DatabaseSync } from "node:sqlite";
 import { execFileSync, spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { expect, it } from "vitest";
-import { Order } from "../../src/transfer/order.js";
+import { Order, readReview } from "../../src/transfer/order.js";
 import { createReadApi, createMcpSession } from "../../src/transfer/interfaces.js";
 import { operate } from "../../src/transfer/assistant.js";
 
@@ -72,3 +73,17 @@ it("speaks newline-delimited MCP over a real read-only child process", () => {
     expect(order.audit()).toEqual([]);
   } finally { order.close(); rmSync(dir, { recursive: true }); }
 }, 60_000);
+
+it.each([["D42"], ["H42,D42"], ["H42", "H42"], ["H42", "D42", "D42"]])(
+  "refuses impossible journal confirmations through the read-only reader (%s)", (...confirmed) => {
+    const dir = mkdtempSync(join(tmpdir(), "relay-invalid-"));
+    try {
+      Order.create(dir).close();
+      const db = new DatabaseSync(join(dir, "review.db"));
+      try {
+        db.prepare("UPDATE orders SET body=json_set(body, '$.confirmed', json(?))").run(JSON.stringify(confirmed));
+      } finally { db.close(); }
+      expect(() => readReview(dir)).toThrow(/journal/);
+    } finally { rmSync(dir, { recursive: true }); }
+  },
+);
