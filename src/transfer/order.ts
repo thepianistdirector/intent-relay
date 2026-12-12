@@ -95,6 +95,9 @@ export type Review = ReturnType<typeof reviewWithRemedy>;
 
 /** One fictional order per trusted directory. Only local human controls call approve or edit. */
 export class Order {
+  // The first read is inside the initial workspace validation transaction.
+  #needsRecovery = true;
+
   readonly #journal: DatabaseSync;
   readonly #provider: Record<Key, Provider>;
   readonly #now: () => number;
@@ -149,9 +152,6 @@ export class Order {
       throw error;
     }
   }
-
-  // The first read is inside the initial workspace validation transaction.
-  #needsRecovery = true;
 
   #state(): State {
     const state: State = JSON.parse(String(this.#journal.prepare("SELECT body FROM orders WHERE id=1").get()?.body));
