@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   canonicalizeJson, computeActionDigest, createApproval, verifyApproval, type ApprovalToken,
@@ -87,17 +88,55 @@ export class Order {
   readonly #provider: Record<Key, Provider>;
   readonly #now: () => number;
 
-  constructor(directory: string, now = Date.now) {
+  static create(directory: string, now = Date.now) {
+    return new Order(directory, now, "create");
+  }
+
+  constructor(directory: string, now = Date.now, mode: "open" | "create" = "open") {
     this.#now = now;
+    const files = ["review.db", "inventory.db", "orders.db"].map(name => join(directory, name));
+    if (mode === "create") {
+      if (files.some(path => existsSync(path))) throw new Error("Workspace already exists");
+      for (const path of files) writeFileSync(path, "", { flag: "wx", mode: 0o600 });
+    } else if (!files.every(path => existsSync(path))) {
+      throw new Error("Incomplete buyer workspace");
+    }
     this.#journal = new DatabaseSync(join(directory, "review.db"));
-    this.#journal.exec(`
-      CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS events (detail TEXT NOT NULL);
-    `);
-    const initial: State = { id: randomUUID(), revision: 1, supplier: "North", units: 10,
-      price: 1000, limit: 1200, pending: null, confirmed: [], approval: null };
-    this.#journal.prepare("INSERT OR IGNORE INTO orders VALUES (1, ?)").run(JSON.stringify(initial));
-    this.#provider = { H42: new Provider(directory, "H42"), D42: new Provider(directory, "D42") };
+    const inventory = new Provider(directory, "H42", mode === "create");
+    const orders = new Provider(directory, "D42", mode === "create");
+    this.#provider = { H42: inventory, D42: orders };
+    try {
+      if (mode === "create") {
+        this.#journal.exec(`
+          CREATE TABLE orders (id INTEGER PRIMARY KEY, body TEXT NOT NULL);
+          CREATE TABLE events (detail TEXT NOT NULL);
+        `);
+        const initial: State = { id: randomUUID(), revision: 1, supplier: "North", units: 10,
+          price: 1000, limit: 1200, pending: null, confirmed: [], approval: null };
+        this.#journal.prepare("INSERT INTO orders VALUES (1, ?)").run(JSON.stringify(initial));
+      }
+      // Serialize against writers while comparing independent stores. Only a pending
+      // submission can legitimately have a provider receipt ahead of the journal.
+      this.#journal.exec("BEGIN IMMEDIATE");
+      const state = this.#state();
+      validateTerms(state);
+      if (!state.id || !["", "H42", "H42,D42"].includes(state.confirmed.join()) ||
+          (state.pending && state.pending !== (state.confirmed.length ? "D42" : "H42"))) {
+        throw new Error("Invalid order journal");
+      }
+      for (const key of ["H42", "D42"] as const) {
+        const records = this.#provider[key].history();
+        if (records.length > 1 || records.length < Number(state.confirmed.includes(key)) ||
+            records.some(row => (!state.confirmed.includes(key) && state.pending !== key) ||
+              canonicalizeJson(row) !== canonicalizeJson(receipt(state, key)))) {
+          throw new Error("Provider history conflicts with journal");
+        }
+      }
+      this.#journal.exec("COMMIT");
+    } catch (error) {
+      this.close();
+      throw error;
+    }
   }
 
   #state(): State {
@@ -175,6 +214,7 @@ export class Order {
     const intent = this.#change((s, log) => {
       const review = preview(s, this.#time());
       if (s.pending) return { key: s.pending, send: false };
+      if (fault === "offline") throw new Error("Offline is only for a pending lookup");
       if (review.decision === "complete") return;
       if (review.decision !== "ready") throw new Error("Current approval required: " + review.decision);
       if (fault === "before") { log("Transport timeout before submission. No write."); return; }
@@ -207,6 +247,15 @@ export class Order {
       }
       if (fault === "offline") { log(key + " lookup unavailable. Ask an operator."); return; }
       const found = service.find(s.id);
+      // A successful keyed lookup in this synchronous fixture is authoritative.
+      // A timeout or a conflicting receipt never enters this branch.
+      if (found === undefined && !send) {
+        s.pending = null;
+        s.approval = null;
+        s.revision++;
+        log(key + " confirmed absent by provider. Fresh approval required.");
+        return;
+      }
       if (!found || canonicalizeJson(found) !== canonicalizeJson(expected)) {
         log(key + " no matching receipt. Do not retry. Ask an operator.");
         return;
