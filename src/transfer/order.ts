@@ -191,6 +191,19 @@ export class Order {
   history() { return { holds: this.#provider.H42.history(), drafts: this.#provider.D42.history() }; }
   audit() { return this.#journal.prepare("SELECT detail FROM events ORDER BY rowid").all().map(r => String(r.detail)); }
 
+  // Serialize all three reads against the journal lock held by every sender.
+  auditSnapshot() {
+    this.#journal.exec("BEGIN IMMEDIATE");
+    try {
+      const snapshot = { ...this.history(), events: this.audit() };
+      this.#journal.exec("COMMIT");
+      return snapshot;
+    } catch (error) {
+      this.#journal.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
   edit(patch: Partial<Terms>, expected: number | Review = this.inspect().revision): void {
     this.#change((s, log) => {
       const current = preview(s, this.#time());

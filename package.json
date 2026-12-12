@@ -11,6 +11,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "relay": "tsc --noEmit false --rootDir . --outDir dist/terminal && node dist/terminal/src/transfer/cli.js",
     "hygiene": "node scripts/check-repo-hygiene.mjs"
   },
   "devDependencies": {

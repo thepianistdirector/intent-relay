@@ -1,0 +1,58 @@
+# A second assistant takes over
+
+Use Node 24 in this draft. The examples use fictional stores, a synthetic buyer and a small offline English classifier. No account or inference service is required. Run the scripted example from the repository root.
+
+```bash
+npm ci
+npm run relay -- demo
+```
+
+The buyer's initial ceiling is $120 for ten units. A lost reply leaves H42 uncertain. The successor asks for a lookup. A $145 quote then requires the buyer to review an extra $25. The script simulates that decision and reports one hold and one draft. No purchase, charge or email occurs.
+
+## Make the decision yourself
+
+The demo command also builds the terminal. In a fresh directory name, create an order and review the exact scope.
+
+```bash
+node dist/terminal/src/transfer/cli.js init buyer
+```
+
+For the commands below, replace `REVIEW_DIGEST` or `CHANGE_DIGEST` with the entire displayed value including `sha256:`. Never sign off on an unfamiliar change. Run each command separately.
+
+```bash
+node dist/terminal/src/transfer/cli.js approve buyer REVIEW_DIGEST
+node dist/terminal/src/transfer/cli.js step buyer lost
+node dist/terminal/src/transfer/cli.js quote buyer 1450
+node dist/terminal/src/transfer/cli.js export buyer first-copy status
+node dist/terminal/src/transfer/cli.js ask-file first-copy "Should I send the hold again?"
+```
+
+The copy omits prices and destination. The assistant should warn against resending. In the buyer workspace, check the provider once. Share terms only with a reviewer allowed to see them.
+
+```bash
+node dist/terminal/src/transfer/cli.js step buyer
+node dist/terminal/src/transfer/cli.js export buyer price-review terms
+```
+
+A second person or agent needs only the exported folder and this software. On another machine, build with `npm run relay -- --help`. Read `handoff.md` or inspect `handoff.json`. To propose a ceiling, edit only the integer `limit` in a copy of `proposal.json` in US cents, or ask the local helper to prepare it.
+
+```bash
+node dist/terminal/src/transfer/cli.js ask-file price-review "What does the new price cost?"
+node dist/terminal/src/transfer/cli.js suggest price-review reply.json
+```
+
+Return only `reply.json`. Keep all database files in the original trusted directory. The buyer now has three choices.
+
+- **Decline** by leaving the proposal unapplied. The hold remains confirmed and there is no draft.
+- **Correct** with `node dist/terminal/src/transfer/cli.js limit buyer 1300`. The old reply must now fail as stale. Export to a new directory to start another review.
+- **Accept the revised ceiling** by inspecting the diff and entering its digest. This leaves the order unapproved until the next explicit decision.
+
+```bash
+node dist/terminal/src/transfer/cli.js diff buyer reply.json
+node dist/terminal/src/transfer/cli.js accept buyer reply.json CHANGE_DIGEST
+node dist/terminal/src/transfer/cli.js approve buyer REVIEW_DIGEST
+node dist/terminal/src/transfer/cli.js step buyer
+node dist/terminal/src/transfer/cli.js audit buyer
+```
+
+Only use local directories you control. The files do not authenticate people or grant rights. Treat copies as advice that may be stale. The classifier chooses explanations for short questions. It has no provider access. The receipt checks determine which action can proceed. An unavailable lookup pauses the order for an operator. This lab does not implement a production agent gateway or a general transaction protocol.
