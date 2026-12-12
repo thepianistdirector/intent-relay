@@ -53,3 +53,27 @@ it("does not publish a short write even if the writer returns normally", () => {
   expect(() => log.append(sending)).toThrow(/short write/);
   expect(log.read().events).toEqual([]);
 });
+
+it.each([null, { kind: "reconcile", result: "absent", ref: "lookup" }] as const)(
+  "requires affirmative compensation evidence on append and replay (%j)", evidence => {
+    const log = new RunLog(path);
+    log.append(sending);
+    log.append({ ...sending, state: "committed", evidence: { kind: "receipt", ref: "H42" } });
+    const bad = { ...sending, state: "compensated", evidence } as const;
+    expect(() => log.append(bad)).toThrow(InvalidTransition);
+    appendFileSync(path, JSON.stringify(bad) + "\n");
+    expect(() => log.read()).toThrow(InvalidTransition);
+  },
+);
+
+it("rejects a commit without evidence", () => {
+  const log = new RunLog(path);
+  log.append(sending);
+  expect(() => log.append({ ...sending, state: "committed" })).toThrow(InvalidTransition);
+});
+
+it("distinguishes a published record from a failed write when directory sync fails", () => {
+  const log = new RunLog(path, writeFileSync, () => { throw new Error("directory unavailable"); });
+  expect(() => log.append(sending)).toThrow(/published.*re-read/i);
+  expect(log.read().events).toEqual([sending]);
+});

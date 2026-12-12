@@ -3,7 +3,7 @@ export type State =
   | "sending"     // Intent logged before submission. Check with provider on restart.
   | "ambiguous"   // Submission may have landed.
   | "waiting"     // A person must verify the outcome.
-  | "committed"   // Success reported. A missing receipt remains explicitly unverified.
+  | "committed"   // Receipt or affirmative provider lookup recorded.
   | "failed"      // Attempt ended without committing. A retry gets its own attempt.
   | "compensated"; // A separate recovery operation succeeded.
 
@@ -34,11 +34,13 @@ export class InvalidTransition extends Error {
 export function transition(from: State, { state, evidence }: Move): State {
   const invalid = () => new InvalidTransition(`Cannot move from ${from} to ${state} with this evidence`);
   if (!Object.hasOwn(allowed, from) || !allowed[from].includes(state)) throw invalid();
+  const success = state === "committed" || state === "compensated";
+  if (success && evidence === null) throw invalid();
   if (evidence !== null) {
     if (typeof evidence?.ref !== "string" || !evidence.ref.trim()) throw invalid();
     if (evidence.kind === "reconcile") {
       if (!["applied", "absent"].includes(evidence.result)) throw invalid();
-      if (state === "committed" && evidence.result !== "applied") throw invalid();
+      if (success && evidence.result !== "applied") throw invalid();
       if (state === "failed" && evidence.result !== "absent") throw invalid();
     } else if (evidence.kind !== "receipt") throw invalid();
   }
