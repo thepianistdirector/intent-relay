@@ -169,7 +169,7 @@
         "IR-Q02"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/65",
-      "firstStep": "Change stock after approval and require a new preview.",
+      "firstStep": "Change stock after approval and require a new preview. Add a fictional $120 ceiling and record why a $145 quote must pause the draft.",
       "exclusions": "Describe failures without executing orders."
     },
     {
@@ -380,7 +380,7 @@
         "IR-Q27"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/70",
-      "firstStep": "Change the draft destination and require verification to name that step.",
+      "firstStep": "Change the draft destination and require verification to name that step. Change a price, restore its value under a new revision and challenge the earlier approval.",
       "exclusions": "Keep identity signatures in Q65."
     },
     {
@@ -519,7 +519,7 @@
         "IR-Q28"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/73",
-      "firstStep": "Preview a draft and an email and locate the irreversible recipient in schema-validated output.",
+      "firstStep": "Preview a draft and an email and locate the irreversible recipient in schema-validated output. Use ten units and show the destination, quoted amount and ceiling separately.",
       "exclusions": "Leave text formatting to Q64."
     },
     {
@@ -680,7 +680,7 @@
         "IR-Q44"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/77",
-      "firstStep": "Seed a nested secret and check the export omits it but preserves step IDs.",
+      "firstStep": "Seed a nested secret and check the export omits it but preserves step IDs. Try a status-only copy with H42 unknown. Preserve that uncertainty while omitting supplier, amounts and approval material.",
       "exclusions": "Do not alter the original log."
     },
     {
@@ -770,7 +770,7 @@
         "IR-Q32"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/79",
-      "firstStep": "Drop a successful hold reply and require a lookup before resume.",
+      "firstStep": "Drop a successful hold reply and require a lookup before resume. On an unavailable lookup, assert that the draft remains stopped and no second hold is sent.",
       "exclusions": "Leave process killing to Q71."
     },
     {
@@ -847,7 +847,7 @@
       ],
       "replaces": [],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/81",
-      "firstStep": "Kill the child after apply and before log append and count provider records on resume.",
+      "firstStep": "Kill the child after apply and before log append and count provider records on resume. After H42 commits, lose the reply and restart twice. Repeat for D42. Check independent histories for one hold, one linked draft and no duplicate. Preserve the full boundary matrix.",
       "exclusions": "No remote processes or real accounts."
     },
     {
@@ -1046,7 +1046,7 @@
         "IR-Q37"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/86",
-      "firstStep": "Feed an irreversible send into the report and require a named human task.",
+      "firstStep": "Feed an irreversible send into the report and require a named human task. A release request without a receipt must stay unresolved. Even confirmed release leaves a prior irreversible cut for a person.",
       "exclusions": "Do not issue a correction automatically."
     },
     {
@@ -1122,7 +1122,7 @@
         "IR-Q39"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/88",
-      "firstStep": "Run the lost-reply scenario through the public runner and count effects.",
+      "firstStep": "Run the lost-reply scenario through the public runner and count effects. Verify changed supplier rejection before submission. Require a new decision on a $145 quote after a $120 ceiling.",
       "exclusions": "Keep new scenario formats out."
     },
     {
@@ -1180,7 +1180,7 @@
         "IR-Q50"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/89",
-      "firstStep": "Capture demo output for a partial failure and find the recovery instruction.",
+      "firstStep": "Capture demo output for a partial failure and find the recovery instruction. Ask a second reader to identify the unknown hold and the $25 overrun before revealing the answer.",
       "exclusions": "No release or registry writes."
     },
     {
@@ -1403,7 +1403,7 @@
       ],
       "replaces": [],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/94",
-      "firstStep": "Parse each client example and verify its local proxy command.",
+      "firstStep": "Parse each client example and verify its local proxy command. Use the same denied operation for each example. Record which clients were actually exercised.",
       "exclusions": "No client sign-in or account changes."
     },
     {
@@ -1558,7 +1558,7 @@
       ],
       "replaces": [],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/98",
-      "firstStep": "Replay a redacted export with a missing receipt and display the gap.",
+      "firstStep": "Replay a redacted export with a missing receipt and display the gap. Disconnect the reviewer and verify that replay still distinguishes unknown from confirmed without access to a provider.",
       "exclusions": "No provider calls or side effects."
     },
     {
@@ -1650,7 +1650,7 @@
         "IR-Q47"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/100",
-      "firstStep": "Feed a connector that falsely reports compensation into the kit and require a failing rule ID.",
+      "firstStep": "Feed a connector that falsely reports compensation into the kit and require a failing rule ID. Make a fake adapter report success while its provider history contains two holds for one commitment.",
       "exclusions": "Keep provider adapters separate."
     },
     {
@@ -1734,7 +1734,7 @@
         "IR-Q52"
       ],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/102",
-      "firstStep": "Break one template capability and expect the connector check to identify it.",
+      "firstStep": "Break one template capability and expect the connector check to identify it. Start with a fictional hold and document the evidence needed to retry safely.",
       "exclusions": "Do not publish template packages."
     },
     {
@@ -1936,7 +1936,7 @@
       ],
       "replaces": [],
       "githubIssue": "https://github.com/thepianistdirector/intent-relay/issues/107",
-      "firstStep": "Change one kit result and assert the catalogue freshness check fails.",
+      "firstStep": "Change one kit result and assert the catalogue freshness check fails. Compare two versions of the same adapter and surface the date and scope of the failing drill.",
       "exclusions": "Do not certify an untested operation."
     },
     {
@@ -2007,44 +2007,44 @@
     {
       "number": 1,
       "key": "wave-1",
-      "name": "Catch a changed order",
+      "name": "Catch a changed commitment",
       "dates": "Dec 8–21",
-      "doneWhen": "Reject unsafe scenarios and contracts. Replay a torn log, deliver one hold twice, void a draft and change a quantity after approval. Expect one deduction and a rejected approval."
+      "doneWhen": "Change a ten-unit order after sign-off. Require zero writes under the old approval. Replay a torn log, deliver one hold twice and void a draft. Count one deduction and reject unsafe scenarios."
     },
     {
       "number": 2,
       "key": "wave-2",
-      "name": "Review the supplier request",
+      "name": "Decide what a successor may see",
       "dates": "Dec 22–Jan 4",
-      "doneWhen": "Start a fault scenario locally. Inspect every destination, change one field, reject the stale approval and approve the revision in the terminal. Export a redacted record."
+      "doneWhen": "Start a local fault. Inspect every destination, change the supplier and reject the stale approval. Approve the revision in the terminal. Export a redacted record and check what the next reviewer can infer."
     },
     {
       "number": 3,
       "key": "wave-3",
-      "name": "Lose the receipt",
+      "name": "Find the missing reservation",
       "dates": "Jan 5–18",
-      "doneWhen": "Race two jobs, kill a worker between apply and receipt, then resume. Count one hold at the provider, inspect the evidence and route inconclusive results to triage."
+      "doneWhen": "Race two jobs and kill a worker after apply. Restart twice. Confirm H42 once in the provider history. When the price changes, pause before D42. Send missing evidence to triage."
     },
     {
       "number": 4,
       "key": "wave-4",
-      "name": "Recover a partial order",
+      "name": "Explain what a release leaves behind",
       "dates": "Jan 19–Feb 1",
-      "doneWhen": "Stop new writes. Fail a line, release confirmed holds in reverse and hand unresolved effects to an operator. Run the scenario suite, SDK example, guided demo and v0.1 package dry run."
+      "doneWhen": "Stop writes after a failed line. Release confirmed holds in reverse, require a receipt and hand irreversible work to an operator. Run the suite, SDK example, guided demo and v0.1 package dry run."
     },
     {
       "number": 5,
       "key": "wave-5",
-      "name": "Block an unapproved tool call",
+      "name": "Keep the same boundary in every client",
       "dates": "Feb 2–15",
-      "doneWhen": "Put MCP and HTTP clients behind the guard. Show zero downstream writes on rejection, require distinct principals under policy and inspect a redacted replay and trace."
+      "doneWhen": "Guard MCP and HTTP calls. Compare decisions with the SDK and CLI. Require distinct principals under policy, count zero writes on denial and inspect a redacted replay and trace."
     },
     {
       "number": 6,
       "key": "wave-6",
-      "name": "Challenge a connector",
+      "name": "Verify a connector before trusting it",
       "dates": "Feb 16–Mar 1",
-      "doneWhen": "Fail a dishonest adapter, then run the kit on GitHub Issues, Slack, Stripe test mode and Postgres fixtures. Regenerate the catalogue and inspect each limit on undo."
+      "doneWhen": "Fail a dishonest adapter. Test GitHub Issues, Slack, Stripe test mode and Postgres fixtures. Ask a second operator to reconstruct each recovery limit from the regenerated catalogue."
     }
   ],
   "supersededQuests": {

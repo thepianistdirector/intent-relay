@@ -7,6 +7,23 @@ Live status ledger of completed, in-flight, and upcoming work.
 - **Active Phase:** `Q1` / `W1` (`v0.1` TypeScript implementation).
 - **Tracking Issue:** `#1` (Roadmap Execution Tracker).
 
+## Supplier handoff drafts
+
+On December 12 UTC, main remained at dbea7266. The following drafts form a separate stack. Review each delta against its parent and recheck the combined candidate before integration. All examples use fictional stores.
+
+| Draft | What to verify |
+| --- | --- |
+| [#116](https://github.com/thepianistdirector/intent-relay/pull/116) | Reopen the buyer journal. Reconcile H42 and pause for the higher quote. |
+| [#117](https://github.com/thepianistdirector/intent-relay/pull/117) | Kill each worker after commit. Restart twice and compare independent provider histories. |
+| [#118](https://github.com/thepianistdirector/intent-relay/pull/118) | Select status or terms. Reject a stale price proposal. |
+| [#119](https://github.com/thepianistdirector/intent-relay/pull/119) | Ask the local classifier whether to retry. Require a lookup. |
+| [#120](https://github.com/thepianistdirector/intent-relay/pull/120) | Run the buyer CLI and review a corrected ceiling before approval. |
+| [#121](https://github.com/thepianistdirector/intent-relay/pull/121) | Compare read-only module, Fetch and stdio MCP results. |
+| [#122](https://github.com/thepianistdirector/intent-relay/pull/122) | Wait for R42 and keep irreversible cut C42 visible. |
+| [#123](https://github.com/thepianistdirector/intent-relay/pull/123) | Inspect the offline snapshot and return a proposal without granting authority. |
+
+[Run the exercise](README.md#try-the-handoff-draft). The targeted crash tests do not cover the complete IR-Q71 matrix. There is no new Tanduna completion or release.
+
 ## 2026-12-11 · Public inventory
 
 [Main at dbea7266](https://github.com/thepianistdirector/intent-relay/commit/dbea7266b3f8e6c21cd9730d344e8c3da0f37c30) passed typecheck and 10 contract tests on Node 24. The public project showed 46 active briefs, zero completed, six available and 49 replaced. [PR #17](https://github.com/thepianistdirector/intent-relay/pull/17) already covers IR-Q01. Check it before starting overlapping work.
