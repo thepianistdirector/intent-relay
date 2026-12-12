@@ -47,7 +47,8 @@ export class RunLog {
 
   #contents(): string {
     try {
-      return readFileSync(this.#path, "utf8");
+      // Retain a BOM as input and reject malformed bytes before rebuilding the file.
+      return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(readFileSync(this.#path));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return "";
       throw error;
